@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.7
+- The background is fully transparent by default (new installs; your saved setting stays).
+
 ## v1.6
 - Volcanic biome: Burning Steppes, Searing Gorge, Blackrock Mountain, Ironforge, Blackrock Spire and Depths, Onyxia's Lair, Molten Core, Blackwing Lair (from a game area list no item names, so inferred).
 

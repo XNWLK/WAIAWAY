@@ -24,7 +24,7 @@ local DEFAULTS = {
 	showName = true, -- the target's name at the start of the target line (off: e.g. with the line above the target frame)
 	showLocation = true,
 	showTarget = true,
-	bgAlpha = 0.55, -- background opacity (the settings show it as transparency)
+	bgAlpha = 0, -- background opacity (the settings show it as transparency)
 	minimap = {}, -- angle around the minimap, hide
 	pos = {}, -- [bar key] = { point, relativePoint, x, y }
 	seen = {}, -- [npcID] = what WAIAWAY saw when you targeted it, for the list window
