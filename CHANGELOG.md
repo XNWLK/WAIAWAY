@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.3
+- Biomes proven by the game: while you wear a biome item, its buff ("In a Snowy area, ...") shows that biome on the line, even where the table has none (The Barrow Deeps) or is wrong, and WAIAWAY remembers it for that place. /waiaway forget clears what it learned.
+
 ## v1.2
 - Option to hide the target's name on the target line (settings, or /waiaway name), for when the line sits above your target frame.
 - Option to hide the target's level too (settings, or /waiaway level); elite / rare / boss still show.

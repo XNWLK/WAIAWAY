@@ -28,6 +28,7 @@ local DEFAULTS = {
 	minimap = {}, -- angle around the minimap, hide
 	pos = {}, -- [bar key] = { point, relativePoint, x, y }
 	seen = {}, -- [npcID] = what WAIAWAY saw when you targeted it, for the list window
+	learned = {}, -- ["Zone|Subzone"] = { [biome] = buff spell ID }: biomes a biome item's buff proved there
 }
 local DEFAULT_POS = {
 	location = { "TOP", "TOP", 0, -110 },
@@ -451,12 +452,167 @@ end
 
 local lastLocation -- for the tooltip and /waiaway debug
 
+---------------------------------------------------------------------------
+-- Biomes the game proves: the buff of a biome item ("In a Snowy area, ...", Buffs.lua)
+---------------------------------------------------------------------------
+
+-- A buff is there: this place has that biome, whatever the table says. No buff proves nothing (the bonus may
+-- need a mount, the item may be off), so it never removes a biome. A buff that disagrees with the table counts
+-- only after a few seconds in one place, as it can lag behind a zone change. Then the place is remembered in
+-- db.learned; dungeon rooms without a subzone name are shown live but not remembered (rooms can differ).
+
+local SETTLE = 5
+local MAX_AURAS = 80
+local live = { biomes = {} } -- key, biomes = { [biome] = buff name }
+local placeKey, placeSince
+
+-- "Zone|Subzone" or "i<instanceID>|Subzone", and whether it may be remembered
+local function PlaceKey(ctx)
+	local inside = ctx.instType and ctx.instType ~= "none"
+	local sub = ctx.subzone or ""
+	return (inside and ("i" .. tostring(ctx.instID)) or tostring(ctx.zone)) .. "|" .. sub, not inside or sub ~= ""
+end
+
+local function BiomesInText(text)
+	text = " " .. text:lower()
+	local phrase = text:match(" in an? ([%a%s,']-) area%f[%A]") or text:match("^ in an? ([%a%s']-),")
+	if not phrase then return nil end
+	local found, seen = {}, {}
+	for word in phrase:gmatch("%a+") do
+		local id = ns.BIOME_WORDS[word]
+		if id and not seen[id] then
+			seen[id] = true
+			found[#found + 1] = id
+		end
+	end
+	return #found > 0 and found or nil
+end
+ns.BiomesInBuffText = BiomesInText
+
+local textCache = {} -- [spellID] = biomes from the buff's text, or false
+local function BiomesOfBuff(index, spellID)
+	if ns.BIOME_BUFFS[spellID] then return ns.BIOME_BUFFS[spellID] end
+	if not IS_ENGLISH then return nil end
+	if textCache[spellID] ~= nil then return textCache[spellID] or nil end
+	local getter = C_TooltipInfo and (C_TooltipInfo.GetUnitAura or C_TooltipInfo.GetUnitBuff)
+	if not getter then return nil end
+	local ok, data = pcall(getter, "player", index, "HELPFUL")
+	local line = ok and type(data) == "table" and data.lines and data.lines[2]
+	local text = line and line.leftText
+	if text == nil or IsSecret(text) or type(text) ~= "string" or text == "" then return nil end
+	textCache[spellID] = BiomesInText(text) or false
+	return textCache[spellID] or nil
+end
+
+-- { { name, spellID, biomes }, ... }, or nil while the game hides buffs (combat)
+local function ReadBiomeBuffs()
+	local get = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
+	if not get then return nil end
+	local out = {}
+	for i = 1, MAX_AURAS do
+		local ok, aura = pcall(get, "player", i, "HELPFUL")
+		if not ok or IsSecret(aura) then return nil end
+		if not aura then break end
+		if IsSecret(aura.name) or IsSecret(aura.spellId) then return nil end
+		local biomes = aura.spellId and BiomesOfBuff(i, aura.spellId)
+		if biomes then out[#out + 1] = { name = aura.name, spellID = aura.spellId, biomes = biomes } end
+	end
+	return out
+end
+
+local function SameKeys(a, b)
+	for k in pairs(a) do if b[k] == nil then return false end end
+	for k in pairs(b) do if a[k] == nil then return false end end
+	return true
+end
+
+local ScheduleCheck
+local function CheckBuffs()
+	local ctx = Location()
+	local key, mayStore = PlaceKey(ctx)
+	local now = GetTime()
+	local moved = key ~= placeKey
+	if moved then placeKey, placeSince = key, now end
+	local buffs = ReadBiomeBuffs()
+	if not buffs then
+		if not moved then
+			-- hidden (combat): keep what we saw here, and look again later
+			ScheduleCheck(SETTLE)
+			return
+		end
+		buffs = {}
+	end
+	local row = LookupBiome(ctx)
+	local known = {}
+	for _, id in ipairs(row and row.biomes or {}) do known[id] = true end
+	local settled = now - placeSince >= SETTLE
+	local biomes = {}
+	for _, buff in ipairs(buffs) do
+		-- "In a Forest or Marsh area" does not say which of them it is
+		if #buff.biomes == 1 then
+			local id = buff.biomes[1]
+			if known[id] or settled then
+				biomes[id] = buff.name or true
+				if not known[id] and mayStore then
+					local learned = db.learned[key] or {}
+					db.learned[key] = learned
+					if not learned[id] then
+						learned[id] = buff.spellID
+						local b = ns.BIOMES[id]
+						Print("learned " .. Colored(b and b.color or "FFFFFF", b and b.name or id) .. " here from your "
+							.. tostring(buff.name) .. " buff.")
+					end
+				end
+			else
+				ScheduleCheck(SETTLE - (now - placeSince) + 0.1)
+			end
+		end
+	end
+	local changed = live.key ~= key or not SameKeys(biomes, live.biomes)
+	live = { key = key, biomes = biomes }
+	if changed and ns.RefreshLocation then ns.RefreshLocation() end
+end
+
+-- one pending check per kind of delay: buffs and zone events come in bursts
+local pendingChecks = {}
+function ScheduleCheck(delay)
+	local slot = delay > 1 and "late" or "soon"
+	if pendingChecks[slot] then return end
+	pendingChecks[slot] = true
+	C_Timer.After(delay, function()
+		pendingChecks[slot] = nil
+		if ns.Safe then ns.Safe(CheckBuffs) else CheckBuffs() end
+	end)
+end
+
+-- biomes the game proved here: [biome] = buff name (live) or "learned"
+local function ProvenBiomes(ctx)
+	local key = PlaceKey(ctx)
+	local out = {}
+	for id in pairs(db.learned[key] or {}) do
+		if ns.BIOMES[id] then out[id] = "learned" end
+	end
+	if live.key == key then
+		for id, name in pairs(live.biomes) do out[id] = name end
+	end
+	return out
+end
+ns.ProvenBiomes = ProvenBiomes
+
 local function UpdateLocation()
 	local bar = bars.location
 	if not db.showLocation then bar:Hide(); return end
 	local ctx = Location()
 	local row, how = LookupBiome(ctx)
 	ctx.row, ctx.how = row, how
+	-- the table's biomes plus the ones a buff proved here
+	local proven = ProvenBiomes(ctx)
+	local biomes, have = {}, {}
+	for _, id in ipairs(row and row.biomes or {}) do biomes[#biomes + 1] = id; have[id] = true end
+	for id in pairs(proven) do
+		if not have[id] then biomes[#biomes + 1] = id; have[id] = true end
+	end
+	ctx.biomes, ctx.proven = biomes, proven
 
 	local parts = {}
 	if db.showPlace then
@@ -464,11 +620,11 @@ local function UpdateLocation()
 		if ctx.subzone and ctx.subzone ~= "" and ctx.subzone ~= place then place = place .. ", " .. ctx.subzone end
 		if place and place ~= "" then parts[#parts + 1] = Colored("FFFFFF", place) end
 	end
-	if row and #row.biomes == 0 then
+	if #biomes == 0 and row then
 		parts[#parts + 1] = GRAY .. "Biome " .. (row.note or "unknown") .. "|r"
-	elseif row then
+	elseif #biomes > 0 then
 		local names = {}
-		for _, id in ipairs(SortedBiomes(row.biomes)) do
+		for _, id in ipairs(SortedBiomes(biomes)) do
 			local b = ns.BIOMES[id]
 			if b then names[#names + 1] = Colored(b.color, b.name) end
 		end
@@ -487,7 +643,7 @@ local function UpdateLocation()
 	if weather then parts[#parts + 1] = weather end
 
 	local conds = { biome = {}, time = { [day and "Day" or "Night"] = true }, zone = {} }
-	for _, id in ipairs(row and row.biomes or {}) do
+	for _, id in ipairs(biomes) do
 		if ns.BIOMES[id] then conds.biome[ns.BIOMES[id].name] = true end
 	end
 	for _, name in ipairs({ ctx.zone, ctx.subzone, ctx.instType ~= "none" and ctx.instName or nil }) do
@@ -515,6 +671,11 @@ local function LocationTooltip(bar)
 		GameTooltip:AddDoubleLine("Biome entry", ctx.row.name .. " (" .. ctx.how .. ")", 1, 0.82, 0, 1, 1, 1)
 	else
 		GameTooltip:AddDoubleLine("Biome entry", "none (" .. ctx.how .. ")", 1, 0.82, 0, 0.6, 0.6, 0.6)
+	end
+	for id, from in pairs(ctx.proven or {}) do
+		local b = ns.BIOMES[id]
+		GameTooltip:AddDoubleLine(b and b.name or id, from == "learned" and "seen here before (biome item buff)"
+			or ("proven now by " .. tostring(from == true and "a buff" or from)), 1, 0.82, 0, 0.3, 1, 0.3)
 	end
 	local h, m = GetGameTime()
 	GameTooltip:AddDoubleLine("Realm time", string.format("%02d:%02d (%s)", h, m, ctx.day and "day" or "night"), 1, 0.82, 0, 1, 1, 1)
@@ -924,6 +1085,7 @@ local function Safe(fn)
 end
 
 local function RefreshLocation() Safe(UpdateLocation) end
+ns.Safe, ns.RefreshLocation = Safe, RefreshLocation
 -- if the target line fails half way (a hidden value somewhere unexpected), show the name alone
 -- rather than the last target's details
 local function RefreshTarget()
@@ -969,6 +1131,8 @@ local function Setup()
 	for _, e in ipairs(TARGET_EVENTS) do pcall(frame.RegisterEvent, frame, e) end
 	for e in pairs(GEAR_EVENTS) do pcall(frame.RegisterEvent, frame, e) end
 	for e in pairs(LEARN_EVENTS) do pcall(frame.RegisterEvent, frame, e) end
+	pcall(frame.RegisterUnitEvent, frame, "UNIT_AURA", "player")
+	pcall(frame.RegisterEvent, frame, "PLAYER_REGEN_ENABLED")
 	-- safety net for anything without an event (subzones you walk into, day/night on older clients)
 	C_Timer.NewTicker(5, RefreshLocation)
 	RefreshLocation()
@@ -985,6 +1149,11 @@ frame:SetScript("OnEvent", function(_, event, arg1)
 	elseif isLocationEvent[event] then
 		if event == "PLAYER_ENTERING_WORLD" then wipe(worn) end
 		RefreshLocation()
+		ScheduleCheck(0.4)
+	elseif event == "UNIT_AURA" then
+		if arg1 == "player" then ScheduleCheck(0.4) end
+	elseif event == "PLAYER_REGEN_ENABLED" then
+		ScheduleCheck(0.4) -- buffs can be read again after combat
 	elseif LEARN_EVENTS[event] then
 		local unit = LEARN_EVENTS[event]
 		if unit == true then unit = arg1 end
@@ -1303,6 +1472,9 @@ local function Debug()
 	Print(string.format("IsDayTime=%s realm time %02d:%02d", not ok and "n/a" or (IsSecret(dayRaw) and "secret" or tostring(dayRaw)), h, m))
 	local kind, intensity = Weather()
 	Print("weather type=" .. tostring(kind) .. " intensity=" .. tostring(intensity))
+	local proven = {}
+	for id, from in pairs(ProvenBiomes(ctx)) do proven[#proven + 1] = id .. "=" .. tostring(from) end
+	Print("proven by buffs here: " .. (#proven > 0 and table.concat(proven, ", ") or "none") .. "  key=" .. PlaceKey(ctx))
 	if ns.lastSecretError then Print("last hidden-value error: " .. ns.lastSecretError) end
 	if UnitExists("target") then
 		local t, tid = UnitCreatureType("target")
@@ -1322,6 +1494,7 @@ local HELP = {
 	"/waiaway family - show the beast family on the target line",
 	"/waiaway name - show the target's name on the target line",
 	"/waiaway level - show the target's level on the target line",
+	"/waiaway forget - forget the biomes learned from biome item buffs",
 	"/waiaway location | target - show or hide a line",
 	"/waiaway minimap - show or hide the minimap button",
 	"/waiaway test - show the target line without a target, to move it",
@@ -1359,6 +1532,10 @@ SlashCmdList.WAIAWAY = function(msg)
 		Toggle("showFamily", "beast family")
 	elseif cmd == "name" then
 		Toggle("showName", "target name")
+	elseif cmd == "forget" then
+		wipe(db.learned)
+		Print("forgot the biomes learned from buffs.")
+		RefreshLocation()
 	elseif cmd == "level" then
 		Toggle("showLevel", "target level")
 	elseif cmd == "location" then

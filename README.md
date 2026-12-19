@@ -33,12 +33,15 @@ the line for every item that would.
 - `level`: show or hide the target's level (elite / rare / boss still show)
 - `location` / `target`: show or hide a bar
 - `test`: show the target bar without a target, so you can move it
+- `forget`: forget the biomes learned from biome item buffs
 - `debug`: print the raw values
 
 ## Where the data comes from
 - Day / night and weather come straight from the game.
 - The game has no biome or creature-subtype API, so WAIAWAY carries its own tables, based on Wowhead's
   datamined biome guide. If a place or creature shows the wrong thing, please report it.
+- The one place the game does show the biome: the buff of a biome item ("In a Snowy area, ..."). While you wear
+  one, WAIAWAY shows the biome that buff proves and remembers it for that place (`/waiaway forget` clears that).
 - Inside dungeons and raids the game hides NPC identities from addons. WAIAWAY still shows the creature type
   there, and looks the NPC up by name for its subtypes when the name can be read.
 
@@ -51,7 +54,8 @@ WAIAWAY is built on data collected by others. Thank you:
 - **CMaNGOS classic-db** ([github.com/cmangos/classic-db](https://github.com/cmangos/classic-db), GPL-3.0): creature
   types, levels and ranks of the classic NPCs.
 - **wago.tools** ([wago.tools](https://wago.tools)): the game's data files (creature labels, zone names, items).
-- **Lay of the Land** by Ninsew (MIT): the Forever map and area IDs of the biome table.
+- **Lay of the Land** by Ninsew (MIT): the Forever map and area IDs of the biome table, and the spell IDs of the
+  biome item buffs.
 - **wowdev/wow-listfile** contributors ([github.com/wowdev/wow-listfile](https://github.com/wowdev/wow-listfile)):
   the model file names behind the model-based subtypes.
 
