@@ -34,22 +34,22 @@ ns.BIOMES = {
 	haunted     = { name = "Haunted",     color = "A98BE0" },
 	underground = { name = "Underground", color = "8E8E8E" }, -- "Cavernous or Underground"
 	city        = { name = "City",        color = "E0A43A" }, -- "Strongholds and Cities"
-	volcanic    = { name = "Volcanic",    color = "E0573A" }, -- on items only: no buff spell names an area group
+	volcanic    = { name = "Volcanic",    color = "E0573A" }, -- AreaGroup 9203: no spell uses it, inferred
 }
 for i, id in ipairs(ns.BIOME_ORDER) do ns.BIOMES[id].order = i end
 
 local F, M, W, D, S = "forest", "marsh", "wasteland", "desert", "snow"
-local MT, H, U, C = "mountain", "haunted", "underground", "city"
+local MT, H, U, C, V = "mountain", "haunted", "underground", "city", "volcanic"
 
--- area groups: Forest 9161, Marsh 9162, Wasteland 9163, Desert 9097, Snowy 9164, Mountainous 9165, Haunted 9202, Underground 9324, City 9326
+-- area groups: Forest 9161, Marsh 9162, Wasteland 9163, Desert 9097, Snowy 9164, Mountainous 9165, Haunted 9202, Underground 9324, City 9326, Volcanic 9203
 ns.BIOME_ROWS = {
 	-- Zones: Eastern Kingdoms
 	{ kind = "zone", area = 36, name = "Alterac Mountains", continent = 0, map = 1416, own = { S, MT }, biomes = { S, MT } },
 	{ kind = "zone", area = 45, name = "Arathi Highlands", continent = 0, map = 1417, own = { F, MT }, biomes = { F, MT } },
 	{ kind = "zone", area = 3, name = "Badlands", continent = 0, map = 1418, own = { W, D, MT }, biomes = { W, D, MT } },
-	{ kind = "zone", area = 25, name = "Blackrock Mountain", continent = 0, own = { MT, C }, biomes = { MT, C } },
+	{ kind = "zone", area = 25, name = "Blackrock Mountain", continent = 0, own = { MT, C, V }, biomes = { MT, C, V } },
 	{ kind = "zone", area = 4, name = "Blasted Lands", continent = 0, map = 1419, own = { W, D }, biomes = { W, D } },
-	{ kind = "zone", area = 46, name = "Burning Steppes", continent = 0, map = 1428, own = { W, MT }, biomes = { W, MT } },
+	{ kind = "zone", area = 46, name = "Burning Steppes", continent = 0, map = 1428, own = { W, MT, V }, biomes = { W, MT, V } },
 	{ kind = "zone", area = 41, name = "Deadwind Pass", continent = 0, map = 1430, own = { W, MT, H }, biomes = { W, MT, H } },
 	{ kind = "zone", area = 1, name = "Dun Morogh", continent = 0, map = 1426, own = { F, S, MT }, biomes = { F, S, MT } },
 	{ kind = "zone", area = 10, name = "Duskwood", continent = 0, map = 1431, own = { F, H }, biomes = { F, H } },
@@ -57,12 +57,12 @@ ns.BIOME_ROWS = {
 	{ kind = "zone", area = 12, name = "Elwynn Forest", continent = 0, map = 1429, own = { F }, biomes = { F } },
 	{ kind = "zone", area = 17065, name = "Gilneas", continent = 0, own = { F, H, C }, biomes = { F, H, C } },
 	{ kind = "zone", area = 267, name = "Hillsbrad Foothills", continent = 0, map = 1424, own = { F, MT }, biomes = { F, MT } },
-	{ kind = "zone", area = 1537, name = "Ironforge", continent = 0, map = 1455, own = { U, C }, biomes = { U, C } },
+	{ kind = "zone", area = 1537, name = "Ironforge", continent = 0, map = 1455, own = { U, C, V }, biomes = { U, C, V } },
 	{ kind = "zone", area = 38, name = "Loch Modan", continent = 0, map = 1432, own = { F, MT }, biomes = { F, MT } },
 	{ kind = "zone", area = 44, name = "Redridge Mountains", continent = 0, map = 1433, own = { F, MT }, biomes = { F, MT } },
 	{ kind = "zone", area = 16591, name = "Riverglades", continent = 0, map = 2548, own = { F, M }, biomes = { F, M } },
 	{ kind = "zone", area = 16756, name = "Ruins of Gilneas", continent = 0, own = { F, H, C }, biomes = { F, H, C } },
-	{ kind = "zone", area = 51, name = "Searing Gorge", continent = 0, map = 1427, own = { W, MT }, biomes = { W, MT } },
+	{ kind = "zone", area = 51, name = "Searing Gorge", continent = 0, map = 1427, own = { W, MT, V }, biomes = { W, MT, V } },
 	{ kind = "zone", area = 130, name = "Silverpine Forest", continent = 0, map = 1421, own = { F, W, H }, biomes = { F, W, H } },
 	{ kind = "zone", area = 1519, name = "Stormwind City", continent = 0, map = 1453, own = { F, C }, biomes = { F, C } },
 	{ kind = "zone", area = 33, name = "Stranglethorn Vale", continent = 0, map = 1434, own = { F, MT }, biomes = { F, MT } },
@@ -120,17 +120,17 @@ ns.BIOME_ROWS = {
 	{ kind = "inst", area = 722, name = "Razorfen Downs", instance = 129, own = { W, H, C }, biomes = { W, H, C } },
 	{ kind = "inst", area = 796, name = "Scarlet Monastery", instance = 189, own = { H, C }, biomes = { H, C } },
 	{ kind = "inst", area = 1176, name = "Zul'Farrak", instance = 209, own = { W, D, H, C }, biomes = { W, D, H, C } },
-	{ kind = "inst", area = 1583, name = "Blackrock Spire", instance = 229, own = { U, C }, biomes = { U, C } },
-	{ kind = "inst", area = 1584, name = "Blackrock Depths", instance = 230, own = { U, C }, biomes = { U, C } },
-	{ kind = "inst", area = 2159, name = "Onyxia's Lair", instance = 249, own = { U }, biomes = { U } },
+	{ kind = "inst", area = 1583, name = "Blackrock Spire", instance = 229, own = { U, C, V }, biomes = { U, C, V } },
+	{ kind = "inst", area = 1584, name = "Blackrock Depths", instance = 230, own = { U, C, V }, biomes = { U, C, V } },
+	{ kind = "inst", area = 2159, name = "Onyxia's Lair", instance = 249, own = { U, V }, biomes = { U, V } },
 	{ kind = "inst", area = 2057, name = "Scholomance", instance = 289, own = { H, C }, biomes = { H, C } },
 	{ kind = "inst", area = 1977, name = "Zul'Gurub", instance = 309, own = { F, H, C }, biomes = { F, H, C } },
 	{ kind = "inst", area = 2017, name = "Stratholme", instance = 329, own = { W, H, C }, biomes = { W, H, C } },
 	{ kind = "inst", area = 2100, name = "Maraudon", instance = 349, own = { M, H, U }, biomes = { M, H, U } },
 	{ kind = "inst", area = 2437, name = "Ragefire Chasm", instance = 389, own = { U }, biomes = { U } },
-	{ kind = "inst", area = 2717, name = "Molten Core", instance = 409, own = { U }, biomes = { U } },
+	{ kind = "inst", area = 2717, name = "Molten Core", instance = 409, own = { U, V }, biomes = { U, V } },
 	{ kind = "inst", area = 2557, name = "Dire Maul", instance = 429, own = { F, H, C }, biomes = { F, H, C } },
-	{ kind = "inst", area = 2677, name = "Blackwing Lair", instance = 469, own = { U, C }, biomes = { U, C } },
+	{ kind = "inst", area = 2677, name = "Blackwing Lair", instance = 469, own = { U, C, V }, biomes = { U, C, V } },
 	{ kind = "inst", area = 3277, name = "Warsong Gulch", maps = { 1460 }, instance = 489, kindLabel = "Battleground", own = { F, C }, biomes = { F, C } },
 	{ kind = "inst", area = 3429, name = "Ruins of Ahn'Qiraj", instance = 509, own = { D, C }, biomes = { D, C } },
 	{ kind = "inst", area = 3358, name = "Arathi Basin", maps = { 1461 }, instance = 529, kindLabel = "Battleground", own = { F, MT }, biomes = { F, MT } },

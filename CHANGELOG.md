@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.6
+- Volcanic biome: Burning Steppes, Searing Gorge, Blackrock Mountain, Ironforge, Blackrock Spire and Depths, Onyxia's Lair, Molten Core, Blackwing Lair (from a game area list no item names, so inferred).
+
 ## v1.5
 - The biome table now comes from the game's own data: every biome item's bonus is limited to a list of areas in the game files. That covers single raid rooms (The Barrow Deeps: Blackmaw Den is Forest + Marsh, Seat of the Raven Snowy + City...), Hyjal Summit, Gilneas and more.
 - Gates of Ahn'Qiraj and Ruins of Lordaeron corrected; the list window shows rooms as their own kind.
