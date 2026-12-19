@@ -2,11 +2,17 @@
 ## Title: WAIAWAY (Where Am I And Who Are You)
 ## Notes: Where Am I And Who Are You: your biome, day or night and the weather on one line, your target's creature type and subtype on a second. /waiaway
 ## Author: Xn
-## Version: 1.0
-## IconTexture: Interface\Icons\INV_Misc_Map_01
+## Version: 1.1
+## IconTexture: Interface\AddOns\WAIAWAY\icon
 ## X-Website: https://github.com/XNWLK/WAIAWAY
+## X-License: GPL-3.0
+## X-Credits: Wowhead, QuestieDB, CMaNGOS classic-db, wago.tools, Lay of the Land (Ninsew), wowdev listfile
 ## SavedVariables: WAIAWAYDB
 
 Biomes.lua
 Subtypes.lua
+NPCs.lua
+Models.lua
+Items.lua
 WAIAWAY.lua
+List.lua

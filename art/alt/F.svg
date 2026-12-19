@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="field" cx="0.5" cy="0.45" r="0.75">
+      <stop offset="0" stop-color="#232A52"/><stop offset="0.7" stop-color="#0D1128"/><stop offset="1" stop-color="#05060F"/></radialGradient><linearGradient id="gold" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#FFF3B8"/><stop offset="0.3" stop-color="#FFCF4A"/>
+      <stop offset="0.7" stop-color="#D88C12"/><stop offset="1" stop-color="#8A4E06"/></linearGradient><linearGradient id="goldrev" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#7A4406"/><stop offset="0.45" stop-color="#C98210"/>
+      <stop offset="1" stop-color="#FFE48A"/></linearGradient><filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="12"/></filter><filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4"/></filter>
+    <linearGradient id="forest" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9BE07A"/><stop offset="0.55" stop-color="#3E9A45"/><stop offset="1" stop-color="#1B5A2C"/></linearGradient>
+    <linearGradient id="desert" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE7A0"/><stop offset="0.5" stop-color="#F4B54A"/><stop offset="1" stop-color="#C46E1E"/></linearGradient>
+    <linearGradient id="haunt" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#3A1466"/><stop offset="0.5" stop-color="#6E3AAE"/><stop offset="1" stop-color="#2A0E4C"/></linearGradient>
+    <linearGradient id="snow" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.45" stop-color="#BFE3FF"/><stop offset="1" stop-color="#4F8FD0"/></linearGradient>
+    <clipPath id="qNW"><path d="M256,262 L78.0,262.0 A178,178 0 0 1 256.0,84.0 Z"/></clipPath><clipPath id="qNE"><path d="M256,262 L256.0,84.0 A178,178 0 0 1 434.0,262.0 Z"/></clipPath><clipPath id="qSE"><path d="M256,262 L434.0,262.0 A178,178 0 0 1 256.0,440.0 Z"/></clipPath><clipPath id="qSW"><path d="M256,262 L256.0,440.0 A178,178 0 0 1 78.0,262.0 Z"/></clipPath>
+    <linearGradient id="leather" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8A5530"/><stop offset="0.5" stop-color="#5A3218"/><stop offset="1" stop-color="#2A160A"/></linearGradient>
+    <radialGradient id="glass" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.2"/><stop offset="0.6" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.5"/></radialGradient>
+    <radialGradient id="beye" cx="0.45" cy="0.45" r="0.6"><stop offset="0" stop-color="#FFFFC0"/><stop offset="0.5" stop-color="#FFD02A"/><stop offset="1" stop-color="#E26A0A"/></radialGradient>
+    <radialGradient id="socket" cx="0.5" cy="0.35" r="0.65"><stop offset="0" stop-color="#3A1C2A"/><stop offset="1" stop-color="#0C0610"/></radialGradient>
+    <clipPath id="lens"><circle cx="226" cy="222" r="160"/></clipPath>
+  </defs>
+  <rect width="512" height="512" fill="url(#field)"/>
+  <circle cx="226" cy="222" r="184" fill="#FFC93C" opacity="0.22" filter="url(#glow)"/>
+
+  <!-- the handle -->
+  <g transform="translate(226 222) rotate(45)">
+    <rect x="176" y="-30" width="160" height="60" rx="14" fill="#000" opacity="0.5" filter="url(#soft)" transform="translate(4 8)"/>
+    <rect x="214" y="-24" width="108" height="48" rx="20" fill="url(#leather)" stroke="#120A04" stroke-width="7"/>
+    <path d="M234,-22 L246,22" stroke="#2A160A" stroke-width="5" opacity="0.8"/><path d="M237,-22 L249,22" stroke="#B07A4A" stroke-width="2" opacity="0.6"/><path d="M256,-22 L268,22" stroke="#2A160A" stroke-width="5" opacity="0.8"/><path d="M259,-22 L271,22" stroke="#B07A4A" stroke-width="2" opacity="0.6"/><path d="M278,-22 L290,22" stroke="#2A160A" stroke-width="5" opacity="0.8"/><path d="M281,-22 L293,22" stroke="#B07A4A" stroke-width="2" opacity="0.6"/><path d="M300,-22 L312,22" stroke="#2A160A" stroke-width="5" opacity="0.8"/><path d="M303,-22 L315,22" stroke="#B07A4A" stroke-width="2" opacity="0.6"/>
+    <rect x="170" y="-30" width="48" height="60" rx="8" fill="url(#gold)" stroke="#1A1206" stroke-width="7"/>
+    <rect x="184" y="-30" width="8" height="60" fill="#8A4E06" opacity="0.7"/>
+    <rect x="318" y="-28" width="30" height="56" rx="14" fill="url(#gold)" stroke="#1A1206" stroke-width="7"/>
+  </g>
+
+  <!-- the view through the lens: the four biomes, the compass, and the beast's eye in the crosshairs -->
+  <g clip-path="url(#lens)">
+    <g transform="translate(-4.1 -13.5) scale(0.8989)">
+      
+  <g clip-path="url(#qNW)"><rect x="-400" y="-400" width="1400" height="1400" fill="url(#forest)"/>
+    <polygon points="20.8,143.0 40.0,110.8 59.3,143.0" fill="#2A6E34"/><polygon points="25.0,124.1 40.0,99.0 55.0,124.1" fill="#2A6E34"/><polygon points="29.4,107.7 40.0,90.0 50.6,107.7" fill="#2A6E34"/><rect x="36.5" y="141.6" width="7.0" height="9.8" fill="#2A6E34"/><polygon points="56.3,93.0 70.0,70.0 83.8,93.0" fill="#1E5A2A"/><polygon points="59.3,79.5 70.0,61.6 80.7,79.5" fill="#1E5A2A"/><polygon points="62.4,67.8 70.0,55.1 77.6,67.8" fill="#1E5A2A"/><rect x="67.5" y="92.0" width="5.0" height="7.0" fill="#1E5A2A"/><polygon points="135.2,64.6 150.0,39.8 164.8,64.6" fill="#1E5A2A"/><polygon points="138.4,50.0 150.0,30.6 161.6,50.0" fill="#1E5A2A"/><polygon points="141.8,37.4 150.0,23.7 158.2,37.4" fill="#1E5A2A"/><rect x="147.3" y="63.5" width="5.4" height="7.6" fill="#1E5A2A"/>
+    <polygon points="79.5,208.0 96.0,180.4 112.5,208.0" fill="#1E5A2A"/><polygon points="83.1,191.8 96.0,170.3 108.9,191.8" fill="#1E5A2A"/><polygon points="86.9,177.8 96.0,162.6 105.1,177.8" fill="#1E5A2A"/><rect x="93.0" y="206.8" width="6.0" height="8.4" fill="#1E5A2A"/><polygon points="102.9,241.6 126.0,203.0 149.1,241.6" fill="#14461F"/><polygon points="108.0,218.9 126.0,188.8 144.0,218.9" fill="#14461F"/><polygon points="113.3,199.3 126.0,178.0 138.7,199.3" fill="#14461F"/><rect x="121.8" y="239.9" width="8.4" height="11.8" fill="#14461F"/><polygon points="161.7,250.8 176.0,226.9 190.3,250.8" fill="#0F3A1A"/><polygon points="164.8,236.8 176.0,218.1 187.2,236.8" fill="#0F3A1A"/><polygon points="168.1,224.6 176.0,211.4 183.9,224.6" fill="#0F3A1A"/><rect x="173.4" y="249.8" width="5.2" height="7.3" fill="#0F3A1A"/><polygon points="189.5,130.0 206.0,102.4 222.5,130.0" fill="#1E5A2A"/><polygon points="193.1,113.8 206.0,92.3 218.9,113.8" fill="#1E5A2A"/><polygon points="196.9,99.8 206.0,84.6 215.1,99.8" fill="#1E5A2A"/><rect x="203.0" y="128.8" width="6.0" height="8.4" fill="#1E5A2A"/><polygon points="167.9,107.6 180.0,87.4 192.1,107.6" fill="#2A6E34"/><polygon points="170.6,95.7 180.0,79.9 189.4,95.7" fill="#2A6E34"/><polygon points="173.3,85.4 180.0,74.3 186.7,85.4" fill="#2A6E34"/><rect x="177.8" y="106.7" width="4.4" height="6.2" fill="#2A6E34"/>
+  </g>
+  <g clip-path="url(#qNE)"><rect x="-400" y="-400" width="1400" height="1400" fill="url(#desert)"/>
+    <path d="M256,230 Q320,170 500,196 L500,262 L256,262 Z" fill="#E09A36"/>
+    <path d="M256,250 Q330,206 500,236 L500,262 L256,262 Z" fill="#C2701E"/>
+    <path d="M402,224 L428,190 L454,224 Z" fill="#F2B860"/><path d="M428,190 L454,224 L436,224 Z" fill="#A04E10"/>
+    <path d="M344,224 L384,172 L424,224 Z" fill="#FFD27A"/><path d="M384,172 L424,224 L396,224 Z" fill="#A04E10"/>
+  </g>
+  <g clip-path="url(#qSE)"><rect x="-400" y="-400" width="1400" height="1400" fill="url(#haunt)"/>
+    <g transform="translate(-30 -34)"><path d="M392,420 C396,384 394,352 384,330 C394,338 404,334 408,316 C410,336 418,346 432,348 C420,360 414,384 418,420 Z" fill="#1A0830"/>
+    <path d="M432,348 C442,340 446,328 446,314 M408,316 C402,304 402,294 410,286 M386,334 C376,326 368,316 366,304" stroke="#1A0830" stroke-width="7" stroke-linecap="round" fill="none"/></g>
+    <path d="M276,440 L276,404 Q276,382 298,382 Q320,382 320,404 L320,440 Z" fill="#5A3A82" stroke="#1A0830" stroke-width="5"/>
+    <path d="M298,392 L298,418 M288,402 L308,402" stroke="#1A0830" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="352" cy="410" r="14" fill="#B8FFB0" opacity="0.7" filter="url(#soft)"/><circle cx="352" cy="410" r="5" fill="#E8FFE0"/>
+    <path d="M256,470 Q360,440 520,462 L520,560 L256,560 Z" fill="#1A0830"/>
+  </g>
+  <g clip-path="url(#qSW)"><rect x="-400" y="-400" width="1400" height="1400" fill="url(#snow)"/>
+    <path d="M-10,330 L40,310 L130,286 L156,308 L190,270 L256,340 L256,560 L-10,560 Z" fill="#6E9CCF"/>
+    <path d="M176,285 L190,270 L204,285 L196,282 L190,290 L184,282 Z M118,296 L130,286 L142,296 L136,294 L130,300 L124,294 Z" fill="#FFFFFF"/>
+    <path d="M-10,376 Q140,340 256,372 L256,560 L-10,560 Z" fill="#EAF5FF"/>
+  </g>
+      <g stroke="#1A1206" stroke-width="3" opacity="0.55"><line x1="256" y1="0" x2="256" y2="520"/><line x1="0" y1="262" x2="520" y2="262"/></g>
+      <g filter="url(#soft)" opacity="0.55"><path d="M256,102 L282,262 L256,422 L230,262 Z M96,262 L256,236 L416,262 L256,288 Z" fill="#000" transform="translate(4 6)"/></g>
+      <polygon points="256,262 230.0,262.0 256.0,98.0" fill="#FFE48A"/><polygon points="256,262 256.0,98.0 282.0,262.0" fill="#C9800E"/><polygon points="230.0,262.0 256.0,98.0 282.0,262.0 256,262" fill="none" stroke="#1A1206" stroke-width="6" stroke-linejoin="round"/><polygon points="256,262 282.0,262.0 256.0,426.0" fill="#FFE48A"/><polygon points="256,262 256.0,426.0 230.0,262.0" fill="#C9800E"/><polygon points="282.0,262.0 256.0,426.0 230.0,262.0 256,262" fill="none" stroke="#1A1206" stroke-width="6" stroke-linejoin="round"/><polygon points="256,262 256.0,236.0 420.0,262.0" fill="#FFE48A"/><polygon points="256,262 420.0,262.0 256.0,288.0" fill="#C9800E"/><polygon points="256.0,236.0 420.0,262.0 256.0,288.0 256,262" fill="none" stroke="#1A1206" stroke-width="6" stroke-linejoin="round"/><polygon points="256,262 256.0,288.0 92.0,262.0" fill="#FFE48A"/><polygon points="256,262 92.0,262.0 256.0,236.0" fill="#C9800E"/><polygon points="256.0,288.0 92.0,262.0 256.0,236.0 256,262" fill="none" stroke="#1A1206" stroke-width="6" stroke-linejoin="round"/>
+      <!-- red reticle on the diagonals -->
+      <g stroke="#FF3A2E" fill="none" stroke-linecap="round">
+        <circle cx="256" cy="262" r="84" stroke-width="14" opacity="0.35" filter="url(#soft)"/>
+        <circle cx="256" cy="262" r="84" stroke-width="6"/>
+        <path d="M305.5,311.5 L333.8,339.8" stroke-width="7"/><path d="M206.5,311.5 L178.2,339.8" stroke-width="7"/><path d="M206.5,212.5 L178.2,184.2" stroke-width="7"/><path d="M305.5,212.5 L333.8,184.2" stroke-width="7"/>
+      </g>
+      <!-- the beast's eye -->
+      <circle cx="256" cy="262" r="62" fill="#FFB02A" opacity="0.5" filter="url(#glow)"/>
+      <circle cx="256" cy="262" r="50" fill="url(#socket)" stroke="#1A1206" stroke-width="12"/>
+      <circle cx="256" cy="262" r="50" fill="none" stroke="url(#gold)" stroke-width="7"/>
+      <path d="M218,264 Q252,228 294,256 Q260,294 218,264 Z" fill="url(#beye)" stroke="#05030A" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M256,238 Q265,260 256,282 Q247,260 256,238 Z" fill="#05030A"/>
+      <circle cx="242" cy="254" r="4.5" fill="#FFFFFF" opacity="0.9"/>
+      <path d="M212,248 Q252,212 300,240 L296,250 Q252,224 216,256 Z" fill="#05030A"/>
+    </g>
+    <rect width="512" height="512" fill="url(#glass)"/>
+  </g>
+
+  <!-- the rim and the glass shine -->
+  <circle cx="226" cy="222" r="172" fill="none" stroke="#1A1206" stroke-width="34"/>
+  <circle cx="226" cy="222" r="172" fill="none" stroke="url(#gold)" stroke-width="24"/>
+  <circle cx="226" cy="222" r="172" fill="none" stroke="url(#goldrev)" stroke-width="8" opacity="0.7"/>
+  <rect x="224" y="39" width="4" height="8" fill="#5A3204" transform="rotate(15 226 222)"/><rect x="224" y="39" width="4" height="8" fill="#5A3204" transform="rotate(30 226 222)"/><rect x="224" y="39" width="4" height="13" fill="#5A3204" transform="rotate(45 226 222)"/><rect x="224" y="39" width="4" height="8" fill="#5A3204" transform="rotate(60 226 222)"/><rect x="224" y="39" width="4" height="8" fill="#5A3204" transform="rotate(75 226 222)"/><rect x="224" y="39" width="4" height="8" fill="#5A3204" transform="rotate(105 226 222)"/><rect x="224" y="39" width="4" height="8" fill="#5A3204" transform="rotate(120 226 222)"/><rect x="224" y="39" width="4" height="13" fill="#5A3204" transform="rotate(135 226 222)"/><rect x="224" y="39" width="4" height="8" fill="#5A3204" transform="rotate(150 226 222)"/><rect x="224" y="39" width="4" height="8" fill="#5A3204" transform="rotate(165 226 222)"/><rect x="224" y="39" width="4" height="8" fill="#5A3204" transform="rotate(195 226 222)"/><rect x="224" y="39" width="4" height="8" fill="#5A3204" transform="rotate(210 226 222)"/><rect x="224" y="39" width="4" height="13" fill="#5A3204" transform="rotate(225 226 222)"/><rect x="224" y="39" width="4" height="8" fill="#5A3204" transform="rotate(240 226 222)"/><rect x="224" y="39" width="4" height="8" fill="#5A3204" transform="rotate(255 226 222)"/><rect x="224" y="39" width="4" height="8" fill="#5A3204" transform="rotate(285 226 222)"/><rect x="224" y="39" width="4" height="8" fill="#5A3204" transform="rotate(300 226 222)"/><rect x="224" y="39" width="4" height="13" fill="#5A3204" transform="rotate(315 226 222)"/><rect x="224" y="39" width="4" height="8" fill="#5A3204" transform="rotate(330 226 222)"/><rect x="224" y="39" width="4" height="8" fill="#5A3204" transform="rotate(345 226 222)"/>
+  <path d="M106,170 A130,130 0 0 1 178,100" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" opacity="0.45"/>
+  <path d="M98,208 A134,134 0 0 1 102,188" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" opacity="0.35"/>
+</svg>

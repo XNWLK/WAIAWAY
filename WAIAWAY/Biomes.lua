@@ -98,7 +98,8 @@ Zone(1449, nil, "Un'Goro Crater",        F, M)
 Zone(1452, nil, "Winterspring",          F, S, MT)
 Zone(2521, 16593, "Zephras Isle",        F, MT)
 Zone(2665, nil,   "Zephras Isle",        F, MT)
-Zone(2524, 16606, "Darkspear Islands",   F)
+Zone(2524, 16606, "Darkspear Islands",   F) -- a battleground (the guide lists it there); found by its map
+rows[#rows].kindLabel = "Battleground"
 
 Sub(1452, 2255, "Everlook",           C)
 Sub(1446, 976,  "Gadgetzan",          C)
@@ -148,7 +149,9 @@ Place(16732, "Excavation Site: Wetlands", F, M)
 Place(16919, "The Hall of Thanes",        H, U, C)
 Place(16842, "Krol'dok Stronghold",       F, MT, C)
 Place(16667, "The Shaper's Terrace",      F, M)
-Place(16638, "Valanaar",                  F, C)
+-- Valanaar is a town on Zephras Isle (the guide writes "Valanaar (Zephras Isle)"), so it adds to the isle's biomes
+Sub(2521, 16638, "Valanaar", F, C)
+Sub(2665, 16638, "Valanaar", F, C)
 
 ns.BIOME_ROWS = rows
 ns.BIOME_SOURCE = "Wowhead Biomes Overview Guide, WoW: Forever 1.60.1 (2026-12-03)"

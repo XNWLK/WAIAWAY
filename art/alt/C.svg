@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE9A0"/><stop offset="0.25" stop-color="#D9A23A"/><stop offset="0.6" stop-color="#8A5612"/><stop offset="1" stop-color="#3E2204"/></linearGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="12"/></filter><filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5"/></filter><filter id="big" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="30"/></filter>
+    <linearGradient id="trees" gradientUnits="userSpaceOnUse" x1="34" y1="0" x2="478" y2="0"><stop offset="0" stop-color="#5A2A3A"/><stop offset="0.4" stop-color="#22122E"/><stop offset="1" stop-color="#08071A"/></linearGradient>
+    <linearGradient id="bevel2" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#E8B850"/><stop offset="0.5" stop-color="#7A4A0E"/><stop offset="1" stop-color="#3A2004"/></linearGradient>
+    <linearGradient id="bg" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#F6C46A"/><stop offset="0.3" stop-color="#9A5328"/><stop offset="0.55" stop-color="#3A1C44"/><stop offset="1" stop-color="#090A22"/></linearGradient>
+    <linearGradient id="parch" x1="0" y1="0" x2="1" y2="0.4"><stop offset="0" stop-color="#FFF0C4"/><stop offset="0.5" stop-color="#E9C886"/><stop offset="1" stop-color="#B48A4C"/></linearGradient>
+    <linearGradient id="roll" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A27238"/><stop offset="0.45" stop-color="#FFE7AE"/><stop offset="1" stop-color="#8A5A26"/></linearGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="1" y2="0"><stop offset="0.38" stop-color="#0A0820" stop-opacity="0"/><stop offset="0.85" stop-color="#0A0820" stop-opacity="0.78"/></linearGradient>
+    <radialGradient id="iris" cx="0.45" cy="0.5" r="0.6"><stop offset="0" stop-color="#FFFFE0"/><stop offset="0.45" stop-color="#FFE03A"/><stop offset="0.85" stop-color="#FF8A14"/><stop offset="1" stop-color="#B83A06"/></radialGradient>
+    <radialGradient id="rune" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.35" stop-color="#9BFFF0"/><stop offset="1" stop-color="#18B8C8" stop-opacity="0"/></radialGradient>
+    <radialGradient id="vign" cx="0.5" cy="0.5" r="0.72"><stop offset="0.6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.6"/></radialGradient>
+    <clipPath id="art"><rect x="34" y="34" width="444" height="444"/></clipPath>
+  </defs>
+  <!-- the frame -->
+  <rect width="512" height="512" fill="#0C0804"/>
+  <rect x="5" y="5" width="502" height="502" rx="14" fill="url(#gold)"/>
+  <rect x="19" y="19" width="474" height="474" rx="8" fill="url(#bevel2)"/>
+  <rect x="29" y="29" width="454" height="454" fill="#120A02"/>
+
+  <g clip-path="url(#art)">
+    <rect width="512" height="512" fill="url(#bg)"/>
+    <!-- night: stars, a dark treeline -->
+    <path d="M250,63 Q251.26,68.74 257,70 Q251.26,71.26 250,77 Q248.74,71.26 243,70 Q248.74,68.74 250,63 Z" fill="#FFF7D6"/><path d="M452,254 Q453.08,258.92 458,260 Q453.08,261.08 452,266 Q450.92,261.08 446,260 Q450.92,258.92 452,254 Z" fill="#FFF7D6"/><circle cx="300" cy="56" r="2.5" fill="#FFF7D6"/><circle cx="452" cy="66" r="2.2" fill="#FFF7D6"/><circle cx="220" cy="120" r="2" fill="#FFF7D6"/>
+    <ellipse cx="70" cy="250" rx="150" ry="90" fill="#FFB050" opacity="0.55" filter="url(#big)"/>
+    <polygon points="24.8,293.0 44.0,260.8 63.3,293.0" fill="url(#trees)"/><polygon points="29.0,274.1 44.0,249.0 59.0,274.1" fill="url(#trees)"/><polygon points="33.4,257.7 44.0,240.0 54.6,257.7" fill="url(#trees)"/><rect x="40.5" y="291.6" width="7.0" height="9.8" fill="url(#trees)"/><polygon points="43.6,282.4 70.0,238.2 96.4,282.4" fill="url(#trees)"/><polygon points="49.4,256.5 70.0,222.0 90.6,256.5" fill="url(#trees)"/><polygon points="55.5,234.0 70.0,209.7 84.5,234.0" fill="url(#trees)"/><rect x="65.2" y="280.5" width="9.6" height="13.4" fill="url(#trees)"/><polygon points="80.4,295.6 98.0,266.2 115.6,295.6" fill="url(#trees)"/><polygon points="84.3,278.3 98.0,255.4 111.7,278.3" fill="url(#trees)"/><polygon points="88.3,263.3 98.0,247.2 107.7,263.3" fill="url(#trees)"/><rect x="94.8" y="294.3" width="6.4" height="9.0" fill="url(#trees)"/><polygon points="97.4,277.6 126.0,229.8 154.6,277.6" fill="url(#trees)"/><polygon points="103.7,249.5 126.0,212.2 148.3,249.5" fill="url(#trees)"/><polygon points="110.3,225.2 126.0,198.9 141.7,225.2" fill="url(#trees)"/><rect x="120.8" y="275.5" width="10.4" height="14.6" fill="url(#trees)"/><polygon points="135.7,290.6 156.0,256.6 176.3,290.6" fill="url(#trees)"/><polygon points="140.1,270.6 156.0,244.1 171.9,270.6" fill="url(#trees)"/><polygon points="144.8,253.3 156.0,234.6 167.2,253.3" fill="url(#trees)"/><rect x="152.3" y="289.1" width="7.4" height="10.4" fill="url(#trees)"/><polygon points="155.6,276.4 182.0,232.2 208.4,276.4" fill="url(#trees)"/><polygon points="161.4,250.5 182.0,216.0 202.6,250.5" fill="url(#trees)"/><polygon points="167.5,228.0 182.0,203.7 196.5,228.0" fill="url(#trees)"/><rect x="177.2" y="274.5" width="9.6" height="13.4" fill="url(#trees)"/><polygon points="192.8,289.0 212.0,256.8 231.3,289.0" fill="url(#trees)"/><polygon points="197.0,270.1 212.0,245.0 227.0,270.1" fill="url(#trees)"/><polygon points="201.4,253.7 212.0,236.0 222.6,253.7" fill="url(#trees)"/><rect x="208.5" y="287.6" width="7.0" height="9.8" fill="url(#trees)"/><polygon points="212.5,274.0 240.0,228.0 267.5,274.0" fill="url(#trees)"/><polygon points="218.6,247.0 240.0,211.1 261.4,247.0" fill="url(#trees)"/><polygon points="224.9,223.6 240.0,198.3 255.1,223.6" fill="url(#trees)"/><rect x="235.0" y="272.0" width="10.0" height="14.0" fill="url(#trees)"/><polygon points="248.6,288.2 270.0,252.3 291.4,288.2" fill="url(#trees)"/><polygon points="253.3,267.1 270.0,239.2 286.7,267.1" fill="url(#trees)"/><polygon points="258.2,248.9 270.0,229.2 281.8,248.9" fill="url(#trees)"/><rect x="266.1" y="286.6" width="7.8" height="10.9" fill="url(#trees)"/><polygon points="273.6,272.4 300.0,228.2 326.4,272.4" fill="url(#trees)"/><polygon points="279.4,246.5 300.0,212.0 320.6,246.5" fill="url(#trees)"/><polygon points="285.5,224.0 300.0,199.7 314.5,224.0" fill="url(#trees)"/><rect x="295.2" y="270.5" width="9.6" height="13.4" fill="url(#trees)"/><polygon points="310.2,286.8 330.0,253.7 349.8,286.8" fill="url(#trees)"/><polygon points="314.6,267.4 330.0,241.5 345.4,267.4" fill="url(#trees)"/><polygon points="319.1,250.5 330.0,232.3 340.9,250.5" fill="url(#trees)"/><rect x="326.4" y="285.4" width="7.2" height="10.1" fill="url(#trees)"/><polygon points="334.7,272.8 360.0,230.5 385.3,272.8" fill="url(#trees)"/><polygon points="340.3,248.0 360.0,215.0 379.7,248.0" fill="url(#trees)"/><polygon points="346.1,226.4 360.0,203.2 373.9,226.4" fill="url(#trees)"/><rect x="355.4" y="271.0" width="9.2" height="12.9" fill="url(#trees)"/><polygon points="371.1,284.4 392.0,249.4 412.9,284.4" fill="url(#trees)"/><polygon points="375.7,263.9 392.0,236.6 408.3,263.9" fill="url(#trees)"/><polygon points="380.5,246.1 392.0,226.9 403.5,246.1" fill="url(#trees)"/><rect x="388.2" y="282.9" width="7.6" height="10.6" fill="url(#trees)"/><polygon points="393.6,270.4 420.0,226.2 446.4,270.4" fill="url(#trees)"/><polygon points="399.4,244.5 420.0,210.0 440.6,244.5" fill="url(#trees)"/><polygon points="405.5,222.0 420.0,197.7 434.5,222.0" fill="url(#trees)"/><rect x="415.2" y="268.5" width="9.6" height="13.4" fill="url(#trees)"/><polygon points="430.0,282.0 452.0,245.2 474.0,282.0" fill="url(#trees)"/><polygon points="434.8,260.4 452.0,231.7 469.2,260.4" fill="url(#trees)"/><polygon points="439.9,241.7 452.0,221.4 464.1,241.7" fill="url(#trees)"/><rect x="448.0" y="280.4" width="8.0" height="11.2" fill="url(#trees)"/><polygon points="451.3,271.0 476.0,229.6 500.8,271.0" fill="url(#trees)"/><polygon points="456.7,246.7 476.0,214.4 495.3,246.7" fill="url(#trees)"/><polygon points="462.4,225.6 476.0,202.9 489.6,225.6" fill="url(#trees)"/><rect x="471.5" y="269.2" width="9.0" height="12.6" fill="url(#trees)"/>
+    <rect x="20" y="280" width="480" height="40" fill="#0A0920"/>
+    <ellipse cx="420" cy="120" rx="190" ry="120" fill="#030208" opacity="0.92" filter="url(#big)"/>
+    <ellipse cx="376" cy="146" rx="110" ry="60" fill="#FF8A1A" opacity="0.75" filter="url(#glow)"/>
+    <path d="M278,150 Q352,86 462,116 Q410,214 278,150 Z" fill="url(#iris)" stroke="#05040C" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M372,106 Q391,142 372,182 Q353,142 372,106 Z" fill="#05040C"/>
+    <circle cx="344" cy="130" r="8" fill="#FFFFFF" opacity="0.9"/>
+    <path d="M262,118 Q352,56 478,84 L478,104 Q362,84 282,140 Z" fill="#05040C"/>
+    <!-- the map, lying across the bottom -->
+    <path d="M44,300 L440,262 L486,486 L20,486 Z" fill="#000" opacity="0.45" filter="url(#soft)"/>
+    <path d="M60,292 L424,258 L468,478 L36,478 Z" fill="url(#parch)" stroke="#5A3A14" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M60,292 L36,478 L22,478 L48,290 Z" fill="url(#roll)" stroke="#5A3A14" stroke-width="3" stroke-linejoin="round"/>
+    <g fill="none" stroke="#7A4E1E" stroke-linecap="round" stroke-linejoin="round" opacity="0.85">
+      <path d="M300,272 Q290,330 336,360 Q380,388 372,478" stroke-width="5"/>
+      <path d="M84,316 L102,296 L120,318 M116,322 L132,304 L150,324" stroke-width="5"/>
+      <path d="M90,450 Q130,420 170,416 Q206,410 220,392" stroke-width="6" stroke-dasharray="2 14"/>
+      <path d="M250,450 Q262,436 278,446 Q294,456 306,442" stroke-width="4"/>
+    </g>
+    <path d="M78,440 L92,454 M92,440 L78,454" stroke="#8A2A10" stroke-width="5" stroke-linecap="round"/>
+    <!-- the location rune -->
+    <ellipse cx="226" cy="372" rx="64" ry="36" fill="#22E0E0" opacity="0.6" filter="url(#glow)"/>
+    <path d="M204,372 L220,230 L232,230 L248,372 Z" fill="#9BFFF0" opacity="0.22" filter="url(#glow)"/>
+    <ellipse cx="226" cy="372" rx="42" ry="20" fill="none" stroke="#C8FFF6" stroke-width="5"/>
+    <ellipse cx="226" cy="372" rx="58" ry="28" fill="none" stroke="#5BF0E6" stroke-width="3" stroke-dasharray="10 8" opacity="0.9"/>
+    <circle cx="226" cy="372" r="40" fill="url(#rune)"/>
+    <path d="M226,316 L240,356 L226,372 L212,356 Z" fill="#E8FFFB" stroke="#0E7A86" stroke-width="3" stroke-linejoin="round"/>
+    <!-- the shadowed half, and a vignette -->
+    <rect width="512" height="512" fill="url(#shade)"/>
+    <rect x="34" y="34" width="444" height="444" fill="url(#vign)"/>
+  </g>
+  <rect x="32" y="32" width="448" height="448" fill="none" stroke="#000" stroke-width="5" opacity="0.8"/>
+  <!-- corner studs -->
+  <circle cx="19" cy="19" r="9" fill="url(#gold)" stroke="#2A1602" stroke-width="3"/><circle cx="16.5" cy="16.5" r="3" fill="#FFF3C4"/><circle cx="493" cy="19" r="9" fill="url(#gold)" stroke="#2A1602" stroke-width="3"/><circle cx="490.5" cy="16.5" r="3" fill="#FFF3C4"/><circle cx="19" cy="493" r="9" fill="url(#gold)" stroke="#2A1602" stroke-width="3"/><circle cx="16.5" cy="490.5" r="3" fill="#FFF3C4"/><circle cx="493" cy="493" r="9" fill="url(#gold)" stroke="#2A1602" stroke-width="3"/><circle cx="490.5" cy="490.5" r="3" fill="#FFF3C4"/>
+</svg>

@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.1
+- Minimap button: left-click opens the settings, shift-click the list, right-click locks or unlocks the lines; drag it around the minimap.
+- Settings window (/waiaway): font size, background transparency, scale, lock, which lines and details to show, a sample target line to move, reset positions.
+- List window (/waiaway list): every zone with its biomes, every enemy WAIAWAY knows with its subtypes, and every category (biomes, subtypes, creature types, kinds of place). Search, sort by any column, click a zone or category to see what is in it.
+- The list knows every NPC in WoW: Forever (about 15,600) with type, subtypes, level and zone, and the Zones tab counts the NPCs living in each.
+- Items tab: every item whose effect depends on a biome, day or night, water, a zone, a creature type or subtype (186, sets counted once). Click one for the places or enemies it works on; Categories show how many items care about each.
+- If you wear such an item and it works where you are or on your target, its icon shows on the line; hover a line for every item that would.
+- Far more creatures have subtypes, including every subtype an item names (Furbolg, Wolf, Dwarf, Elf, Aquatic, Winged, Serpentine...).
+- In dungeons the target line finds the subtype by the creature's name when the name can be read.
+- Enemies you target, mouse over or see a nameplate of are remembered with their type, level and zone.
+- Credits for the data sources; WAIAWAY is now GPL-3.0.
+- Fixed: the target line disappeared in dungeons, where the game hides creature details.
+- New commands: /waiaway list, alpha <0-100>, minimap, help.
+
 ## v1.0
 - First version: a location line (biome or biomes, day or night, weather) and a target line (creature type,
   subtypes such as Dinosaur or Murloc, beast family, level, elite / rare / boss). Both can be dragged.

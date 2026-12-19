@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="field" cx="0.5" cy="0.45" r="0.75">
+      <stop offset="0" stop-color="#232A52"/><stop offset="0.7" stop-color="#0D1128"/><stop offset="1" stop-color="#05060F"/></radialGradient><linearGradient id="gold" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#FFF3B8"/><stop offset="0.3" stop-color="#FFCF4A"/>
+      <stop offset="0.7" stop-color="#D88C12"/><stop offset="1" stop-color="#8A4E06"/></linearGradient><linearGradient id="goldrev" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#7A4406"/><stop offset="0.45" stop-color="#C98210"/>
+      <stop offset="1" stop-color="#FFE48A"/></linearGradient><filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="12"/></filter><filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4"/></filter>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.08" stop-color="#140F3C"/><stop offset="0.24" stop-color="#3E2672"/>
+      <stop offset="0.4" stop-color="#B23E6E"/><stop offset="0.52" stop-color="#FF7E3A"/><stop offset="0.64" stop-color="#FFC266"/></linearGradient>
+    <radialGradient id="sunset" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFFBE0"/><stop offset="0.6" stop-color="#FFE48A"/><stop offset="1" stop-color="#FFB04A"/></radialGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2A1A36"/><stop offset="1" stop-color="#0E0814"/></linearGradient>
+    <radialGradient id="eyeg" cx="0.45" cy="0.45" r="0.6"><stop offset="0" stop-color="#FFFFC0"/><stop offset="0.5" stop-color="#FFD02A"/><stop offset="1" stop-color="#E26A0A"/></radialGradient>
+    <linearGradient id="leather" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8A5530"/><stop offset="0.5" stop-color="#5A3218"/><stop offset="1" stop-color="#2A160A"/></linearGradient>
+    <radialGradient id="glass" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.18"/><stop offset="0.6" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.45"/></radialGradient>
+    <clipPath id="lens"><circle cx="230" cy="222" r="158"/></clipPath>
+  </defs>
+  <rect width="512" height="512" fill="url(#field)"/>
+  <circle cx="230" cy="222" r="180" fill="#FF9A4A" opacity="0.25" filter="url(#glow)"/>
+
+  <!-- the handle, behind the rim -->
+  <g transform="translate(230 222) rotate(45)">
+    <rect x="176" y="-30" width="160" height="60" rx="14" fill="#000" opacity="0.5" filter="url(#soft)" transform="translate(4 8)"/>
+    <rect x="214" y="-24" width="108" height="48" rx="20" fill="url(#leather)" stroke="#120A04" stroke-width="7"/>
+    <path d="M234,-22 L246,22" stroke="#2A160A" stroke-width="5" opacity="0.8"/><path d="M237,-22 L249,22" stroke="#B07A4A" stroke-width="2" opacity="0.6"/><path d="M256,-22 L268,22" stroke="#2A160A" stroke-width="5" opacity="0.8"/><path d="M259,-22 L271,22" stroke="#B07A4A" stroke-width="2" opacity="0.6"/><path d="M278,-22 L290,22" stroke="#2A160A" stroke-width="5" opacity="0.8"/><path d="M281,-22 L293,22" stroke="#B07A4A" stroke-width="2" opacity="0.6"/><path d="M300,-22 L312,22" stroke="#2A160A" stroke-width="5" opacity="0.8"/><path d="M303,-22 L315,22" stroke="#B07A4A" stroke-width="2" opacity="0.6"/>
+    <rect x="170" y="-30" width="48" height="60" rx="8" fill="url(#gold)" stroke="#1A1206" stroke-width="7"/>
+    <rect x="184" y="-30" width="8" height="60" fill="#8A4E06" opacity="0.7"/>
+    <rect x="318" y="-28" width="30" height="56" rx="14" fill="url(#gold)" stroke="#1A1206" stroke-width="7"/>
+  </g>
+
+  <!-- the view through the lens -->
+  <g clip-path="url(#lens)">
+    <rect width="512" height="512" fill="url(#sky)"/>
+    <circle cx="236" cy="300" r="120" fill="#FFB060" opacity="0.6" filter="url(#glow)"/>
+    <circle cx="150" cy="140" r="58" fill="#FFE08A" opacity="0.7" filter="url(#glow)"/>
+    <circle cx="150" cy="140" r="40" fill="url(#sunset)"/>
+    <path d="M132,104 Q133.44,110.56 140,112 Q133.44,113.44 132,120 Q130.56,113.44 124,112 Q130.56,110.56 132,104 Z" fill="#FFF7D6"/><path d="M318,88 Q319.08,92.92 324,94 Q319.08,95.08 318,100 Q316.92,95.08 312,94 Q316.92,92.92 318,88 Z" fill="#FFF7D6"/><circle cx="180" cy="86" r="2.5" fill="#FFF7D6"/><circle cx="240" cy="120" r="2" fill="#FFF7D6"/><circle cx="104" cy="160" r="2" fill="#FFF7D6"/>
+    <path d="M60,318 L104,282 L134,300 L172,270 L214,306 L250,286 L400,330 L400,420 L60,420 Z" fill="#7A3260" opacity="0.9"/>
+    <path d="M60,340 Q130,318 200,334 Q300,354 400,330 L400,420 L60,420 Z" fill="#2A1232"/>
+    <polygon points="90.3,347.0 104.0,324.0 117.8,347.0" fill="#14081C"/><polygon points="93.3,333.5 104.0,315.6 114.7,333.5" fill="#14081C"/><polygon points="96.4,321.8 104.0,309.2 111.6,321.8" fill="#14081C"/><rect x="101.5" y="346.0" width="5.0" height="7.0" fill="#14081C"/><polygon points="124.1,342.4 134.0,325.8 143.9,342.4" fill="#14081C"/><polygon points="126.3,332.7 134.0,319.8 141.7,332.7" fill="#14081C"/><polygon points="128.6,324.3 134.0,315.1 139.4,324.3" fill="#14081C"/><rect x="132.2" y="341.7" width="3.6" height="5.0" fill="#14081C"/>
+    <!-- the raptor: quills, body with an orange rim light, teeth, nostril, brow, eye -->
+    <path d="M270,165 Q296,138.5 334,120 Q315,151.5 300,171 Z M304,178 Q336,160 380,150 Q355,179 334,196 Z M338,206 Q368,197 410,196 Q382,220 358,232 Z M360,248 Q384,248 420,256 Q394,274 372,280 Z" fill="#120A1A" stroke="#FF8F4A" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M110,224 L236,234 L128,268 Z" fill="#4A0A1A"/>
+    <path d="M380,440 C380,360 392,296 370,244 C356,208 332,182 296,170 C268,161 238,160 212,168
+    C178,178 140,192 104,202 C90,206 88,220 100,224 L118,226 L232,236 L130,266
+    C118,270 120,282 134,282 C180,284 226,276 252,280 C282,286 298,326 290,366 C286,396 282,420 278,440 Z" fill="url(#skin)" stroke="#FF9A50" stroke-width="5" stroke-linejoin="round"/>
+    <g fill="#3A2448" opacity="0.9"><path d="M300,196 Q322,214 318,250 Q306,226 292,208 Z"/><path d="M332,236 Q352,262 344,300 Q334,272 320,252 Z"/><path d="M344,292 Q362,318 354,356 Q344,330 330,310 Z"/></g>
+    <path d="M122,223 L129,239 L136,225 Z" fill="#FFF3D6"/><path d="M144,225 L151,241 L158,227 Z" fill="#FFF3D6"/><path d="M166,227 L173,243 L180,229 Z" fill="#FFF3D6"/><path d="M188,229 L195,245 L202,231 Z" fill="#FFF3D6"/><path d="M208,231 L215,247 L222,233 Z" fill="#FFF3D6"/>
+    <path d="M142,270 L149,255 L156,266 Z" fill="#FFF3D6"/><path d="M166,262 L173,247 L180,258 Z" fill="#FFF3D6"/><path d="M190,255 L197,240 L204,251 Z" fill="#FFF3D6"/>
+    <path d="M108,210 Q116,206 124,210" stroke="#FF9A50" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="M218,186 Q252,164 292,178 L284,190 Q252,180 226,196 Z" fill="#3A2448"/>
+    <circle cx="252" cy="198" r="26" fill="#FFB02A" opacity="0.85" filter="url(#soft)"/>
+    <path d="M228,200 Q250,182 276,192 Q256,214 228,200 Z" fill="url(#eyeg)" stroke="#05030A" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M252,188 Q258,198 252,208 Q246,198 252,188 Z" fill="#05030A"/>
+    <!-- the reticle on the eye -->
+    <g stroke="#FF3A2E" fill="none" stroke-linecap="round">
+      <circle cx="252" cy="198" r="60" stroke-width="12" opacity="0.3" filter="url(#soft)"/>
+      <circle cx="252" cy="198" r="60" stroke-width="5"/>
+      <path d="M252,120 L252,160 M252,236 L252,276 M174,198 L214,198 M290,198 L330,198" stroke-width="5"/>
+    </g>
+    <rect width="512" height="512" fill="url(#glass)"/>
+  </g>
+
+  <!-- the rim and the glass shine -->
+  <circle cx="230" cy="222" r="170" fill="none" stroke="#1A1206" stroke-width="34"/>
+  <circle cx="230" cy="222" r="170" fill="none" stroke="url(#gold)" stroke-width="24"/>
+  <circle cx="230" cy="222" r="170" fill="none" stroke="url(#goldrev)" stroke-width="7" opacity="0.75"/>
+  <path d="M112,172 A128,128 0 0 1 184,102" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" opacity="0.45"/>
+  <path d="M104,208 A132,132 0 0 1 108,188" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" opacity="0.35"/>
+</svg>

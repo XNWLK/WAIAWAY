@@ -3,17 +3,30 @@
 A small WoW: Forever addon with two one-line bars you can drag anywhere:
 
 1. **Where am I:** the biome(s) you are in (Forest, Marsh, Wasteland, Desert, Snowy, Mountainous, Haunted,
-   Underground, City, Volcanic), day or night, and the weather (Clear, Rain, Snow, Sandstorm).
+   Underground, City), day or night, and the weather (Clear, Rain, Snow, Sandstorm).
 2. **Who are you:** your target's creature type (Beast, Undead, Humanoid...), its subtype(s) (Dinosaur, Murloc,
    Naga...), beast family, level and elite / rare / boss.
 
 Hover a bar for details.
 
+**Minimap button:** left-click for the settings (font size, background transparency, scale, lock, what to show),
+shift-click for the list, right-click to lock or unlock the bars, drag to move it.
+
+**The list** (`/waiaway list`): every zone with its biomes, every NPC in Forever (about 15,600) with its type,
+subtypes, level and zone, every item whose effect depends on a biome, time, zone or creature, and every category
+(biomes, subtypes, creature types). Search it, sort any column, and click a row to see what is in it. Enemies you
+target, mouse over or see a nameplate of are remembered as you met them.
+
+**Your gear:** if you wear an item that works where you are or on your target, its icon shows on the line; hover
+the line for every item that would.
+
 ## Commands
-`/waiaway` (or `/waw`):
+`/waiaway` (or `/waw`) opens the settings. Also:
+- `list`: open the list
 - `lock` / `unlock`: lock the bars in place (click-through) or make them draggable again
 - `reset`: put both bars back at the top of the screen
-- `scale <0.5-3>`, `size <8-30>`: scale and font size
+- `size <8-30>`, `alpha <0-100>`, `scale <0.5-3>`: font size, background transparency %, scale
+- `minimap`: show or hide the minimap button
 - `place`: show the zone name in front of the biomes
 - `family`: show or hide the beast family
 - `location` / `target`: show or hide a bar
@@ -25,4 +38,21 @@ Hover a bar for details.
 - The game has no biome or creature-subtype API, so WAIAWAY carries its own tables, based on Wowhead's
   datamined biome guide. If a place or creature shows the wrong thing, please report it.
 - Inside dungeons and raids the game hides NPC identities from addons. WAIAWAY still shows the creature type
-  there, but it can't look up subtypes.
+  there, and looks the NPC up by name for its subtypes when the name can be read.
+
+## Credits
+WAIAWAY is built on data collected by others. Thank you:
+- **Wowhead** ([wowhead.com/forever](https://www.wowhead.com/forever)): the Forever biome guide, and NPC types and
+  levels from its Forever NPC tooltips.
+- **QuestieDB** ([github.com/Questie/QuestieDB](https://github.com/Questie/QuestieDB)): Forever NPC names, levels
+  and zones, recorded in game by Questie players.
+- **CMaNGOS classic-db** ([github.com/cmangos/classic-db](https://github.com/cmangos/classic-db), GPL-3.0): creature
+  types, levels and ranks of the classic NPCs.
+- **wago.tools** ([wago.tools](https://wago.tools)): the game's data files (creature labels, zone names, items).
+- **Lay of the Land** by Ninsew (MIT): the Forever map and area IDs of the biome table.
+- **wowdev/wow-listfile** contributors ([github.com/wowdev/wow-listfile](https://github.com/wowdev/wow-listfile)):
+  the model file names behind the model-based subtypes.
+
+## Licence
+GPL-3.0 (see LICENSE), because part of the NPC data comes from CMaNGOS under GPL-3.0.
+
