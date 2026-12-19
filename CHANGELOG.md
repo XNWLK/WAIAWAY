@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.5
+- The biome table now comes from the game's own data: every biome item's bonus is limited to a list of areas in the game files. That covers single raid rooms (The Barrow Deeps: Blackmaw Den is Forest + Marsh, Seat of the Raven Snowy + City...), Hyjal Summit, Gilneas and more.
+- Gates of Ahn'Qiraj and Ruins of Lordaeron corrected; the list window shows rooms as their own kind.
+- Guidance of Ursoc's buff now counts as proof of Forest.
+
 ## v1.4
 - Biome item buffs of group members near you (within 40 yards) count too (/waiaway group turns it off).
 - Dungeon rooms without a subzone name are remembered by map and spot, where the game gives your position.

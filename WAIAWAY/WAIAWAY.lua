@@ -68,7 +68,10 @@ end
 -- Biomes
 ---------------------------------------------------------------------------
 
-local byMap, byInst, byName, byLocal = {}, {}, {}, {}
+-- Biomes.lua rows already carry the biomes of the areas they sit in (row.biomes = own + parents'), so a lookup
+-- only has to find the player's area: by subzone name (the client's language via C_Map.GetAreaInfo(areaID),
+-- English as a fallback on English clients), kept to the current zone / instance because names repeat.
+local byMap, byInstMap, byInst, byName, byLocal = {}, {}, {}, {}, {}
 local indexed = false
 
 local function AddTo(index, key, row)
@@ -81,25 +84,17 @@ local function BuildIndexes()
 	if indexed then return end
 	indexed = true
 	for _, row in ipairs(ns.BIOME_ROWS) do
-		if row.map and not byMap[row.map] then byMap[row.map] = row end
-		if row.instance then byInst[row.instance] = row end
+		local maps = row.maps or { row.map }
+		for _, id in ipairs(maps) do
+			-- zone maps for the open world; battleground maps (Darkspear Islands) for instances only
+			local index = (row.kind == "inst" or row.kind == "room") and byInstMap or byMap
+			if not index[id] then index[id] = row end
+		end
+		if row.instance then AddTo(byInst, row.instance, row) end
 		AddTo(byName, row.name:lower(), row)
 		if row.area and C_Map and C_Map.GetAreaInfo then
 			local ok, localName = pcall(C_Map.GetAreaInfo, row.area)
 			if ok and type(localName) == "string" then AddTo(byLocal, strtrim(localName), row) end
-		end
-	end
-	-- a town also has the biomes of the zone around it
-	for _, row in ipairs(ns.BIOME_ROWS) do
-		local zone = row.kind == "sub" and row.parentMap and byMap[row.parentMap]
-		if zone then
-			local seen, merged = {}, {}
-			for _, list in ipairs({ row.biomes, zone.biomes }) do
-				for _, id in ipairs(list) do
-					if not seen[id] then seen[id] = true; merged[#merged + 1] = id end
-				end
-			end
-			row.biomes = merged
 		end
 	end
 end
@@ -118,30 +113,27 @@ local function MapChain(mapID)
 	return chain
 end
 
-local function FirstOf(list, kinds, chain)
+local function FirstOf(list, test)
 	if not list then return nil end
 	for _, row in ipairs(list) do
-		if kinds[row.kind] then
-			local inScope = not row.parentMap
-			if not inScope then
-				for _, id in ipairs(chain) do
-					if id == row.parentMap then inScope = true; break end
-				end
-			end
-			if inScope then return row end
-		end
+		if test(row) then return row end
 	end
 end
 
-local KINDS_INST = { inst = true, place = true }
-local KINDS_SUB = { sub = true, place = true }
-local KINDS_ZONE = { zone = true, place = true }
 local IS_ENGLISH = (GetLocale() == "enUS" or GetLocale() == "enGB")
 
-local function ByAnyName(name, kinds, chain)
+-- the first row called `name` that passes test
+local function ByAnyName(name, test)
 	if not name or name == "" then return nil end
 	name = strtrim(name)
-	return FirstOf(byLocal[name], kinds, chain) or (IS_ENGLISH and FirstOf(byName[name:lower()], kinds, chain)) or nil
+	return FirstOf(byLocal[name], test) or (IS_ENGLISH and FirstOf(byName[name:lower()], test)) or nil
+end
+
+local function InChain(chain, mapID)
+	for _, id in ipairs(chain) do
+		if id == mapID then return true end
+	end
+	return false
 end
 
 local function Location()
@@ -155,28 +147,56 @@ local function Location()
 	return ctx
 end
 
+local function AreaText(row) return row.area and (" " .. row.area) or "" end
+
+-- open world: the zone row, by zone name (a zone without a map of its own, e.g. Blackrock Mountain or Gates of
+-- Ahn'Qiraj, comes before the map it is drawn on), else by the uiMapID chain
+local function ZoneRow(ctx)
+	local function IsZone(row) return row.kind == "zone" or row.kind == "place" end
+	-- the continent (8th return of GetInstanceInfo in the open world) first, as names repeat across maps
+	local row = ByAnyName(ctx.zone, function(r) return IsZone(r) and (not r.continent or r.continent == ctx.instID) end)
+		or ByAnyName(ctx.zone, IsZone)
+	if row then return row, "zone" .. AreaText(row) end
+	for _, id in ipairs(ctx.chain) do
+		if byMap[id] then return byMap[id], "map " .. id .. " (area" .. AreaText(byMap[id]) .. ")" end
+	end
+end
+
 -- row, how it was found
 local function LookupBiome(ctx)
 	BuildIndexes()
-	local chain = ctx.chain
-	if ctx.instType and ctx.instType ~= "none" then
-		-- dungeons, raids, battlegrounds: their own biomes only
-		local row = ctx.instID and byInst[ctx.instID]
-		if row then return row, "instance ID" end
-		row = ByAnyName(ctx.instName, KINDS_INST, chain)
-		if row then return row, "instance name" end
-		-- an instance with its own map in the table (Darkspear Islands); the exact map only, never the zone around it
-		row = ctx.mapID and byMap[ctx.mapID]
+	-- (an instance map the table knows counts as inside even if the game calls it "none": the 8th return of
+	-- GetInstanceInfo is the map ID either way, and open-world continents have no instance rows)
+	if (ctx.instType and ctx.instType ~= "none") or (ctx.instID and byInst[ctx.instID]) then
+		-- dungeons, raids, battlegrounds: their rooms and own areas only, never the zone outside
+		local id = ctx.instID
+		if id and byInst[id] then
+			local function Here(kind) return function(r) return r.instance == id and r.kind == kind end end
+			-- the room you are in (its biomes include the instance area's), else an own area of that name
+			local row = ByAnyName(ctx.subzone, Here("room")) or ByAnyName(ctx.subzone, Here("inst"))
+			if row then return row, (row.kind == "room" and "room" or "instance area") .. AreaText(row) end
+			-- no subzone, or one not in the table: the instance's own area
+			row = ByAnyName(ctx.zone, Here("inst")) or ByAnyName(ctx.instName, Here("inst"))
+				or FirstOf(byInst[id], Here("inst"))
+			if row then return row, "instance " .. id .. " area" .. AreaText(row) end
+		end
+		local row = ByAnyName(ctx.instName, function(r) return r.kind == "inst" or r.kind == "place" end)
+		if row then return row, "instance name" .. AreaText(row) end
+		-- an instance with its own map in the table (battlegrounds); the exact map only, never the zone around it
+		row = ctx.mapID and byInstMap[ctx.mapID]
 		if row then return row, "instance map " .. ctx.mapID end
 		return nil, "instance not in table"
 	end
-	local row = ByAnyName(ctx.subzone, KINDS_SUB, chain)
-	if row then return row, "subzone" end
-	for _, id in ipairs(chain) do
-		if byMap[id] then return byMap[id], "map " .. id end
-	end
-	row = ByAnyName(ctx.zone, KINDS_ZONE, chain)
-	if row then return row, "zone name" end
+	local zone, how = ZoneRow(ctx)
+	-- a town / subzone of this zone (names repeat: Valanaar is only the one on Zephras Isle)
+	local row = ByAnyName(ctx.subzone, function(r)
+		if r.kind ~= "sub" and r.kind ~= "place" then return false end
+		if zone and zone.area and r.zone then return r.zone == zone.area end
+		if r.parentMap then return InChain(ctx.chain, r.parentMap) end
+		return r.kind == "place"
+	end)
+	if row then return row, "subzone" .. AreaText(row) end
+	if zone then return zone, how end
 	return nil, "not in table"
 end
 
@@ -1528,7 +1548,7 @@ local function Debug()
 	local row, how = LookupBiome(ctx)
 	Print(string.format("zone=%s subzone=%s map=%s inst=%s/%s/%s -> %s (%s)", tostring(ctx.zone), tostring(ctx.subzone),
 		tostring(ctx.mapID), tostring(ctx.instName), tostring(ctx.instType), tostring(ctx.instID),
-		row and row.name or "no entry", how))
+		row and (row.name .. " [" .. row.kind .. " area=" .. tostring(row.area) .. "]") or "no entry", how))
 	local ok, dayRaw = pcall(function() return C_DateAndTime.IsDayTime() end)
 	local h, m = GetGameTime()
 	Print(string.format("IsDayTime=%s realm time %02d:%02d", not ok and "n/a" or (IsSecret(dayRaw) and "secret" or tostring(dayRaw)), h, m))

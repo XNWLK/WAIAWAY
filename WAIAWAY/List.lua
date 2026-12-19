@@ -62,7 +62,7 @@ local COLUMNS = {
 	},
 }
 
-local KIND = { zone = "Zone", sub = "Town", inst = "Dungeon / raid", place = "Forever place" }
+local KIND = { zone = "Zone", sub = "Town", inst = "Dungeon / raid", room = "Room", place = "Forever place" }
 local BATTLEGROUNDS = { [30] = true, [529] = true, [489] = true }
 
 local function Gray(text) return ns.GRAY .. text .. "|r" end
@@ -138,10 +138,12 @@ local function ZoneRows()
 	if ns.BuildBiomeIndexes then ns.BuildBiomeIndexes() end
 	local rows, done, met, npcs = {}, {}, MetPerZone(), NpcsPerZone()
 	for _, row in ipairs(ns.BIOME_ROWS) do
-		if not done[row.name] then
-			done[row.name] = true
-			local localName = row.area and C_Map.GetAreaInfo and C_Map.GetAreaInfo(row.area)
-			local name = (type(localName) == "string" and localName ~= "") and localName or row.name
+		-- one line per name; row.list names the places that share an English name but not the biomes
+		local key = row.list or row.name
+		if not done[key] then
+			done[key] = true
+			local localName = not row.list and row.area and C_Map.GetAreaInfo and C_Map.GetAreaInfo(row.area)
+			local name = (type(localName) == "string" and localName ~= "") and localName or key
 			local kind = row.kindLabel or (row.kind == "inst" and BATTLEGROUNDS[row.instance]) and "Battleground" or KIND[row.kind] or row.kind
 			local plain, colored = BiomeNames(row.biomes)
 			if #row.biomes == 0 and row.note then colored = Gray(row.note) end
@@ -289,8 +291,8 @@ local function CategoryRows()
 	local places = {}
 	local counted = {}
 	for _, row in ipairs(ns.BIOME_ROWS) do
-		if not counted[row.name] then
-			counted[row.name] = true
+		if not counted[row.list or row.name] then
+			counted[row.list or row.name] = true
 			for _, id in ipairs(row.biomes) do places[id] = (places[id] or 0) + 1 end
 		end
 	end

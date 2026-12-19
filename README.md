@@ -39,8 +39,10 @@ the line for every item that would.
 
 ## Where the data comes from
 - Day / night and weather come straight from the game.
-- The game has no biome or creature-subtype API, so WAIAWAY carries its own tables, based on Wowhead's
-  datamined biome guide. If a place or creature shows the wrong thing, please report it.
+- The game has no biome API for addons, but its data files say where each biome item's bonus works: every biome
+  buff is limited to a list of areas (SpellCastingRequirements -> AreaGroupMember -> AreaTable). WAIAWAY's biome
+  table is generated from those lists, down to single rooms of a raid. A place also gets the biomes of the area
+  around it (a town its zone's, a raid room its raid's). Creature subtypes have no such data; see below.
 - The one place the game does show the biome: the buff of a biome item ("In a Snowy area, ..."). While you wear
   one, WAIAWAY shows the biome that buff proves and remembers it for that place (`/waiaway forget` clears that).
 - Inside dungeons and raids the game hides NPC identities from addons. WAIAWAY still shows the creature type
@@ -48,15 +50,15 @@ the line for every item that would.
 
 ## Credits
 WAIAWAY is built on data collected by others. Thank you:
-- **Wowhead** ([wowhead.com/forever](https://www.wowhead.com/forever)): the Forever biome guide, and NPC types and
-  levels from its Forever NPC tooltips.
+- **Wowhead** ([wowhead.com/forever](https://www.wowhead.com/forever)): NPC types and levels from its Forever NPC
+  tooltips, and its biome guide, which the first biome table was based on.
 - **QuestieDB** ([github.com/Questie/QuestieDB](https://github.com/Questie/QuestieDB)): Forever NPC names, levels
   and zones, recorded in game by Questie players.
 - **CMaNGOS classic-db** ([github.com/cmangos/classic-db](https://github.com/cmangos/classic-db), GPL-3.0): creature
   types, levels and ranks of the classic NPCs.
-- **wago.tools** ([wago.tools](https://wago.tools)): the game's data files (creature labels, zone names, items).
-- **Lay of the Land** by Ninsew (MIT): the Forever map and area IDs of the biome table, and the spell IDs of the
-  biome item buffs.
+- **wago.tools** ([wago.tools](https://wago.tools)): the game's data files (biome area lists, zones, maps, creature
+  labels, items).
+- **Lay of the Land** by Ninsew (MIT): the spell IDs of the biome item buffs, and the first map IDs.
 - **wowdev/wow-listfile** contributors ([github.com/wowdev/wow-listfile](https://github.com/wowdev/wow-listfile)):
   the model file names behind the model-based subtypes.
 

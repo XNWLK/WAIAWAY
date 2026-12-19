@@ -6,7 +6,8 @@
 --
 -- Buff spell IDs from the Lay of the Land addon's Data/Items.lua (MIT licence, Copyright (c) 2026 Ninsew), read
 -- from Wowhead's WoW: Forever database (1.60.1). Buffs not listed here are still found by their text ("In a ...
--- area") on English clients.
+-- area") on English clients. Buffs from use effects (Mirage Mirror, Mysticbloom Seed...) are left out: they are cast
+-- in the biome but last after you leave it.
 
 local _, ns = ...
 
@@ -21,6 +22,8 @@ ns.BIOME_BUFFS = {
 	[1315971] = { F }, [1317444] = { F }, [1315990] = { F }, [1317442] = { F }, [1316054] = { F },
 	[1318132] = { F }, [1316056] = { F }, [1318125] = { F }, [1316058] = { F }, [1318103] = { F },
 	[1316052] = { F }, [1318130] = { F }, [1308531] = { F }, [1306076] = { F }, [1308022] = { F },
+	-- Guidance of Ursoc: area-restricted to the Forest group in the game data
+	[1308520] = { F },
 	-- Marsh: Briarwood Reed, Sporebloom Bracers
 	[1318327] = { M }, [1306672] = { M },
 	-- Wasteland: Fallen Grove Sabatons
