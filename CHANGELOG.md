@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4
+- Biome item buffs of group members near you (within 40 yards) count too (/waiaway group turns it off).
+- Dungeon rooms without a subzone name are remembered by map and spot, where the game gives your position.
+
 ## v1.3
 - Biomes proven by the game: while you wear a biome item, its buff ("In a Snowy area, ...") shows that biome on the line, even where the table has none (The Barrow Deeps) or is wrong, and WAIAWAY remembers it for that place. /waiaway forget clears what it learned.
 

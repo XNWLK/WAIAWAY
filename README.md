@@ -34,6 +34,7 @@ the line for every item that would.
 - `location` / `target`: show or hide a bar
 - `test`: show the target bar without a target, so you can move it
 - `forget`: forget the biomes learned from biome item buffs
+- `group`: also use the biome item buffs of group members near you (on by default)
 - `debug`: print the raw values
 
 ## Where the data comes from

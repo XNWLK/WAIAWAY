@@ -28,6 +28,7 @@ local DEFAULTS = {
 	minimap = {}, -- angle around the minimap, hide
 	pos = {}, -- [bar key] = { point, relativePoint, x, y }
 	seen = {}, -- [npcID] = what WAIAWAY saw when you targeted it, for the list window
+	groupBuffs = true, -- also read the biome buffs of group members near you
 	learned = {}, -- ["Zone|Subzone"] = { [biome] = buff spell ID }: biomes a biome item's buff proved there
 }
 local DEFAULT_POS = {
@@ -467,10 +468,25 @@ local live = { biomes = {} } -- key, biomes = { [biome] = buff name }
 local placeKey, placeSince
 
 -- "Zone|Subzone" or "i<instanceID>|Subzone", and whether it may be remembered
+-- A dungeon room without a subzone name is keyed by its map floor and a patch of the map around you (a tenth
+-- of the map each way), when the game tells addons your position there; otherwise it is not remembered.
+local CELL = 10
 local function PlaceKey(ctx)
 	local inside = ctx.instType and ctx.instType ~= "none"
 	local sub = ctx.subzone or ""
-	return (inside and ("i" .. tostring(ctx.instID)) or tostring(ctx.zone)) .. "|" .. sub, not inside or sub ~= ""
+	local base = inside and ("i" .. tostring(ctx.instID)) or tostring(ctx.zone)
+	if not inside or sub ~= "" then return base .. "|" .. sub, true end
+	local map = ctx.mapID
+	if map and C_Map and C_Map.GetPlayerMapPosition then
+		local ok, pos = pcall(C_Map.GetPlayerMapPosition, map, "player")
+		if ok and pos and not IsSecret(pos) then
+			local okXY, x, y = pcall(pos.GetXY, pos)
+			if okXY and Plain(x) and Plain(y) and (x > 0 or y > 0) then
+				return string.format("%s|m%d:%d,%d", base, map, math.floor(x * CELL), math.floor(y * CELL)), true
+			end
+		end
+	end
+	return base .. "|", false
 end
 
 local function BiomesInText(text)
@@ -490,13 +506,13 @@ end
 ns.BiomesInBuffText = BiomesInText
 
 local textCache = {} -- [spellID] = biomes from the buff's text, or false
-local function BiomesOfBuff(index, spellID)
+local function BiomesOfBuff(index, spellID, unit)
 	if ns.BIOME_BUFFS[spellID] then return ns.BIOME_BUFFS[spellID] end
 	if not IS_ENGLISH then return nil end
 	if textCache[spellID] ~= nil then return textCache[spellID] or nil end
 	local getter = C_TooltipInfo and (C_TooltipInfo.GetUnitAura or C_TooltipInfo.GetUnitBuff)
 	if not getter then return nil end
-	local ok, data = pcall(getter, "player", index, "HELPFUL")
+	local ok, data = pcall(getter, unit or "player", index, "HELPFUL")
 	local line = ok and type(data) == "table" and data.lines and data.lines[2]
 	local text = line and line.leftText
 	if text == nil or IsSecret(text) or type(text) ~= "string" or text == "" then return nil end
@@ -505,17 +521,51 @@ local function BiomesOfBuff(index, spellID)
 end
 
 -- { { name, spellID, biomes }, ... }, or nil while the game hides buffs (combat)
-local function ReadBiomeBuffs()
-	local get = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
-	if not get then return nil end
+-- one unit's biome buffs into out; false if the game hides them
+local function ReadUnitBuffs(unit, into, who)
+	local get = C_UnitAuras.GetAuraDataByIndex
 	local out = {}
 	for i = 1, MAX_AURAS do
-		local ok, aura = pcall(get, "player", i, "HELPFUL")
-		if not ok or IsSecret(aura) then return nil end
+		local ok, aura = pcall(get, unit, i, "HELPFUL")
+		if not ok or IsSecret(aura) then return false end
 		if not aura then break end
-		if IsSecret(aura.name) or IsSecret(aura.spellId) then return nil end
-		local biomes = aura.spellId and BiomesOfBuff(i, aura.spellId)
-		if biomes then out[#out + 1] = { name = aura.name, spellID = aura.spellId, biomes = biomes } end
+		if IsSecret(aura.name) or IsSecret(aura.spellId) then return false end
+		local biomes = aura.spellId and BiomesOfBuff(i, aura.spellId, unit)
+		if biomes then out[#out + 1] = { name = aura.name, spellID = aura.spellId, biomes = biomes, who = who } end
+	end
+	for _, buff in ipairs(out) do into[#into + 1] = buff end
+	return true
+end
+
+-- group members close enough to be in the same spot (within 40 yards, as far as the game says)
+local function NearbyGroup()
+	local units = {}
+	local n = GetNumGroupMembers and GetNumGroupMembers() or 0
+	if n == 0 then return units end
+	local raid = IsInRaid and IsInRaid()
+	for i = 1, raid and n or (n - 1) do
+		local unit = raid and ("raid" .. i) or ("party" .. i)
+		if UnitExists(unit) and not UnitIsUnit(unit, "player") then
+			local ok, inRange, checked = pcall(UnitInRange, unit)
+			if ok and Plain(inRange) == true and Plain(checked) ~= false and Plain(UnitIsConnected(unit)) then
+				units[#units + 1] = unit
+			end
+		end
+	end
+	return units
+end
+
+-- your biome buffs and those of group members near you: { { name, spellID, biomes, who }, ... },
+-- or nil while the game hides your own (combat)
+local function ReadBiomeBuffs()
+	if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return nil end
+	local out = {}
+	if not ReadUnitBuffs("player", out) then return nil end
+	if db.groupBuffs then
+		for _, unit in ipairs(NearbyGroup()) do
+			local name = Plain(UnitName(unit))
+			ReadUnitBuffs(unit, out, name or unit) -- hidden for this one: skip it
+		end
 	end
 	return out
 end
@@ -532,7 +582,12 @@ local function CheckBuffs()
 	local key, mayStore = PlaceKey(ctx)
 	local now = GetTime()
 	local moved = key ~= placeKey
-	if moved then placeKey, placeSince = key, now end
+	-- a step into the next patch of the same unnamed room is not a new place for the 5 s wait
+	local function Room(k) return k and (k:gsub(":%d+,%d+$", "")) end
+	if moved then
+		if Room(key) ~= Room(placeKey) then placeSince = now end
+		placeKey = key
+	end
 	local buffs = ReadBiomeBuffs()
 	if not buffs then
 		if not moved then
@@ -552,15 +607,15 @@ local function CheckBuffs()
 		if #buff.biomes == 1 then
 			local id = buff.biomes[1]
 			if known[id] or settled then
-				biomes[id] = buff.name or true
+				biomes[id] = (buff.name or "a buff") .. (buff.who and (" on " .. buff.who) or "")
 				if not known[id] and mayStore then
 					local learned = db.learned[key] or {}
 					db.learned[key] = learned
 					if not learned[id] then
 						learned[id] = buff.spellID
 						local b = ns.BIOMES[id]
-						Print("learned " .. Colored(b and b.color or "FFFFFF", b and b.name or id) .. " here from your "
-							.. tostring(buff.name) .. " buff.")
+						Print("learned " .. Colored(b and b.color or "FFFFFF", b and b.name or id) .. " here from "
+							.. (buff.who and (buff.who .. "'s ") or "your ") .. tostring(buff.name) .. " buff.")
 					end
 				end
 			else
@@ -1133,8 +1188,13 @@ local function Setup()
 	for e in pairs(LEARN_EVENTS) do pcall(frame.RegisterEvent, frame, e) end
 	pcall(frame.RegisterUnitEvent, frame, "UNIT_AURA", "player")
 	pcall(frame.RegisterEvent, frame, "PLAYER_REGEN_ENABLED")
-	-- safety net for anything without an event (subzones you walk into, day/night on older clients)
-	C_Timer.NewTicker(5, RefreshLocation)
+	pcall(frame.RegisterEvent, frame, "GROUP_ROSTER_UPDATE")
+	-- safety net for anything without an event (subzones you walk into, day/night on older clients, group
+	-- members' buffs and range, steps into the next patch of an unnamed room)
+	C_Timer.NewTicker(5, function()
+		RefreshLocation()
+		ScheduleCheck(0.4)
+	end)
 	RefreshLocation()
 	RefreshTarget()
 end
@@ -1152,6 +1212,8 @@ frame:SetScript("OnEvent", function(_, event, arg1)
 		ScheduleCheck(0.4)
 	elseif event == "UNIT_AURA" then
 		if arg1 == "player" then ScheduleCheck(0.4) end
+	elseif event == "GROUP_ROSTER_UPDATE" then
+		ScheduleCheck(0.4)
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		ScheduleCheck(0.4) -- buffs can be read again after combat
 	elseif LEARN_EVENTS[event] then
@@ -1495,6 +1557,7 @@ local HELP = {
 	"/waiaway name - show the target's name on the target line",
 	"/waiaway level - show the target's level on the target line",
 	"/waiaway forget - forget the biomes learned from biome item buffs",
+	"/waiaway group - also use the biome item buffs of group members near you",
 	"/waiaway location | target - show or hide a line",
 	"/waiaway minimap - show or hide the minimap button",
 	"/waiaway test - show the target line without a target, to move it",
@@ -1532,6 +1595,9 @@ SlashCmdList.WAIAWAY = function(msg)
 		Toggle("showFamily", "beast family")
 	elseif cmd == "name" then
 		Toggle("showName", "target name")
+	elseif cmd == "group" then
+		Toggle("groupBuffs", "group members' biome buffs")
+		ScheduleCheck(0.4)
 	elseif cmd == "forget" then
 		wipe(db.learned)
 		Print("forgot the biomes learned from buffs.")
