@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.2
+- Option to hide the target's name on the target line (settings, or /waiaway name), for when the line sits above your target frame.
+- Option to hide the target's level too (settings, or /waiaway level); elite / rare / boss still show.
+- The Barrow Deeps (Forever raid) is now known; its biome changes room by room, so the line says so instead of "Unknown biome".
+
 ## v1.1
 - Minimap button: left-click opens the settings, shift-click the list, right-click locks or unlocks the lines; drag it around the minimap.
 - Settings window (/waiaway): font size, background transparency, scale, lock, which lines and details to show, a sample target line to move, reset positions.

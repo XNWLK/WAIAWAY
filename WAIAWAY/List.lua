@@ -144,6 +144,7 @@ local function ZoneRows()
 			local name = (type(localName) == "string" and localName ~= "") and localName or row.name
 			local kind = row.kindLabel or (row.kind == "inst" and BATTLEGROUNDS[row.instance]) and "Battleground" or KIND[row.kind] or row.kind
 			local plain, colored = BiomeNames(row.biomes)
+			if #row.biomes == 0 and row.note then colored = Gray(row.note) end
 			local npcCount = npcs[name] or npcs[row.name] or 0
 			rows[#rows + 1] = {
 				name = name, english = row.name, kind = kind, biomes = plain, count = met[name] or met[row.name] or 0, npcs = npcCount,

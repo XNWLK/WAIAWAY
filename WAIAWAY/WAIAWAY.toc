@@ -2,7 +2,7 @@
 ## Title: WAIAWAY (Where Am I And Who Are You)
 ## Notes: Where Am I And Who Are You: your biome, day or night and the weather on one line, your target's creature type and subtype on a second. /waiaway
 ## Author: Xn
-## Version: 1.1
+## Version: 1.2
 ## IconTexture: Interface\AddOns\WAIAWAY\icon
 ## X-Website: https://github.com/XNWLK/WAIAWAY
 ## X-License: GPL-3.0

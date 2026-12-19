@@ -20,6 +20,8 @@ local DEFAULTS = {
 	fontSize = 13,
 	showPlace = false, -- put the zone / subzone name in front of the biomes
 	showFamily = true, -- beast family (Raptor, Wolf...) after the subtypes
+	showLevel = true, -- the target's level (elite / rare / boss show either way)
+	showName = true, -- the target's name at the start of the target line (off: e.g. with the line above the target frame)
 	showLocation = true,
 	showTarget = true,
 	bgAlpha = 0.55, -- background opacity (the settings show it as transparency)
@@ -462,7 +464,9 @@ local function UpdateLocation()
 		if ctx.subzone and ctx.subzone ~= "" and ctx.subzone ~= place then place = place .. ", " .. ctx.subzone end
 		if place and place ~= "" then parts[#parts + 1] = Colored("FFFFFF", place) end
 	end
-	if row then
+	if row and #row.biomes == 0 then
+		parts[#parts + 1] = GRAY .. "Biome " .. (row.note or "unknown") .. "|r"
+	elseif row then
 		local names = {}
 		for _, id in ipairs(SortedBiomes(row.biomes)) do
 			local b = ns.BIOMES[id]
@@ -758,8 +762,13 @@ local function UpdateTarget()
 
 	-- 1: name, colored by reaction
 	local name = UnitName(unit)
-	local nameFs = SetPart(bar, 1, name, IsSecret(name))
-	if IsSecret(name) then secretCount = secretCount + 1; info.secret.name = true end
+	local nameFs
+	if db.showName then
+		nameFs = SetPart(bar, 1, name, IsSecret(name))
+		if IsSecret(name) then secretCount = secretCount + 1; info.secret.name = true end
+	else
+		nameFs = SetPart(bar, 1, "")
+	end
 	local isPlayer = Plain(UnitIsPlayer(unit))
 	local reaction = Plain(UnitReaction(unit, "player"))
 	if isPlayer then
@@ -774,7 +783,7 @@ local function UpdateTarget()
 	end
 
 	-- 2: separator, 3: creature type (may be secret), 4: everything we can work out ourselves
-	SetPart(bar, 2, SEP)
+	SetPart(bar, 2, db.showName and SEP or "")
 	local rest = {}
 	if isPlayer then
 		local race = UnitRace(unit)
@@ -850,7 +859,7 @@ local function UpdateTarget()
 	local level = Plain(UnitLevel(unit))
 	local levelText = level and (level < 0 and "??" or tostring(level))
 	local class = not isPlayer and Plain(UnitClassification(unit))
-	local tail = levelText or ""
+	local tail = db.showLevel and levelText or ""
 	if class and CLASSIFICATION[class] then tail = (tail ~= "" and (tail .. " ") or "") .. CLASSIFICATION[class] end
 	if tail ~= "" then rest[#rest + 1] = tail end
 	local icons = info.items and WornIcons(info.items) or ""
@@ -1112,7 +1121,7 @@ local function Percent(value) return value .. "%" end
 
 local function CreateOptions()
 	options = CreateFrame("Frame", "WAIAWAYOptions", UIParent, "BasicFrameTemplateWithInset")
-	options:SetSize(300, 486)
+	options:SetSize(300, 538)
 	options:SetPoint("CENTER")
 	options:SetFrameStrata("DIALOG")
 	options:SetMovable(true)
@@ -1159,10 +1168,16 @@ local function CreateOptions()
 	local showFamily = CreateCheckbox(options, "Beast family on the target line",
 		function() return db.showFamily end, function(value) db.showFamily = value; RefreshAll() end)
 	showFamily:SetPoint("TOPLEFT", showPlace, "BOTTOMLEFT", 0, -2)
+	local showName = CreateCheckbox(options, "Target name on the target line",
+		function() return db.showName end, function(value) db.showName = value; RefreshAll() end)
+	showName:SetPoint("TOPLEFT", showFamily, "BOTTOMLEFT", 0, -2)
+	local showLevel = CreateCheckbox(options, "Target level on the target line",
+		function() return db.showLevel end, function(value) db.showLevel = value; RefreshAll() end)
+	showLevel:SetPoint("TOPLEFT", showName, "BOTTOMLEFT", 0, -2)
 	local showMinimap = CreateCheckbox(options, "Minimap button",
 		function() return not db.minimap.hide end,
 		function(value) db.minimap.hide = not value; if UpdateMinimapButton then UpdateMinimapButton() end end)
-	showMinimap:SetPoint("TOPLEFT", showFamily, "BOTTOMLEFT", 0, -2)
+	showMinimap:SetPoint("TOPLEFT", showLevel, "BOTTOMLEFT", 0, -2)
 
 	local list = CreateButton(options, "Open the list (zones, enemies, categories)", 240, function()
 		if ns.ToggleList then ns.ToggleList() end
@@ -1305,6 +1320,8 @@ local HELP = {
 	"/waiaway size <8-30> | alpha <0-100> | scale <0.5-3> - font size / background transparency % / scale",
 	"/waiaway place - show the zone name in front of the biomes",
 	"/waiaway family - show the beast family on the target line",
+	"/waiaway name - show the target's name on the target line",
+	"/waiaway level - show the target's level on the target line",
 	"/waiaway location | target - show or hide a line",
 	"/waiaway minimap - show or hide the minimap button",
 	"/waiaway test - show the target line without a target, to move it",
@@ -1340,6 +1357,10 @@ SlashCmdList.WAIAWAY = function(msg)
 		Toggle("showPlace", "zone name")
 	elseif cmd == "family" then
 		Toggle("showFamily", "beast family")
+	elseif cmd == "name" then
+		Toggle("showName", "target name")
+	elseif cmd == "level" then
+		Toggle("showLevel", "target level")
 	elseif cmd == "location" then
 		Toggle("showLocation", "location line")
 	elseif cmd == "target" then

@@ -133,6 +133,11 @@ Inst(70,  "Uldaman",                   D, U, C)
 Inst(43,  "Wailing Caverns",           M, U)
 Inst(209, "Zul'Farrak",                W, D, H, C)
 Inst(309, "Zul'Gurub",                 F, H, C)
+-- Forever raid under Mount Hyjal: not in the biome guide, and the biome seems to change room by room (players saw a
+-- Snowy item work on Sonya's platform but not in the corridor before it or the prison). Rooms get their own rows
+-- once their subzone names and biomes are known.
+Inst(3052, "The Barrow Deeps")
+rows[#rows].note = "changes room by room"
 -- Battlegrounds
 Inst(30,  "Alterac Valley",            F, S, MT)
 Inst(529, "Arathi Basin",              F, MT)
