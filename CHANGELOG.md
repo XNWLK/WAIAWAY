@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.8
+- Group members' biome buffs now really count: the game hides the usual in-range check from addons, so WAIAWAY asks the distance instead. A big raid is read in turns (8 members a check).
+- Other players' pets, demons and totems are no longer saved as creatures you met, and the ones saved so far are removed (also three warlock demons that the outside NPC lists carried under players' names).
+
 ## v1.7
 - The background is fully transparent by default (new installs; your saved setting stays).
 

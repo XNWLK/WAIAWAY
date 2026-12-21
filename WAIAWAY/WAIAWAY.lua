@@ -36,6 +36,13 @@ local DEFAULT_POS = {
 	target = { "TOP", "TOP", 0, -134 },
 }
 
+-- NPC IDs of players' pets and demons: the hunter pet, Imp, Felhunter, Voidwalker, Succubus, Incubus, Felguard,
+-- Infernal, Doomguard (the enemy Voidwalker / Succubus Minions etc. have IDs of their own)
+local PET_IDS = {
+	[165189] = true, [416] = true, [417] = true, [1860] = true, [1863] = true, [185317] = true, [17252] = true,
+	[89] = true, [11859] = true,
+}
+
 local db
 local bars = {} -- location, target
 local testMode = false -- target line shows a placeholder while there is no target, so it can be moved
@@ -558,6 +565,29 @@ local function ReadUnitBuffs(unit, into, who)
 end
 
 -- group members close enough to be in the same spot (within 40 yards, as far as the game says)
+-- within 40 yards? Forever hides UnitInRange's answer from addons, so the distance is asked first; nil when the
+-- game tells neither
+local RANGE_SQ = 40 * 40
+local function InRange(unit)
+	if UnitDistanceSquared then
+		local ok, distSq, checked = pcall(UnitDistanceSquared, unit)
+		if ok and type(Plain(distSq)) == "number" and Plain(checked) ~= false and not IsSecret(checked) then
+			return distSq <= RANGE_SQ
+		end
+	end
+	if UnitInRange then
+		local ok, inRange, checked = pcall(UnitInRange, unit)
+		if ok and Plain(inRange) ~= nil and Plain(checked) ~= false and not IsSecret(checked) then
+			return inRange == true
+		end
+	end
+	return nil
+end
+
+local groupCache = {} -- [unit] = { who, buffs, at }: the last read of a member's biome buffs
+local GROUP_BUDGET, GROUP_KEEP = 8, 15 -- keep: at least this long, longer when a big raid takes more checks to go round
+ns.ClearGroupCache = function() wipe(groupCache) end
+
 local function NearbyGroup()
 	local units = {}
 	local n = GetNumGroupMembers and GetNumGroupMembers() or 0
@@ -566,8 +596,7 @@ local function NearbyGroup()
 	for i = 1, raid and n or (n - 1) do
 		local unit = raid and ("raid" .. i) or ("party" .. i)
 		if UnitExists(unit) and not UnitIsUnit(unit, "player") then
-			local ok, inRange, checked = pcall(UnitInRange, unit)
-			if ok and Plain(inRange) == true and Plain(checked) ~= false and Plain(UnitIsConnected(unit)) then
+			if InRange(unit) == true and Plain(UnitIsConnected(unit)) then
 				units[#units + 1] = unit
 			end
 		end
@@ -582,9 +611,29 @@ local function ReadBiomeBuffs()
 	local out = {}
 	if not ReadUnitBuffs("player", out) then return nil end
 	if db.groupBuffs then
-		for _, unit in ipairs(NearbyGroup()) do
-			local name = Plain(UnitName(unit))
-			ReadUnitBuffs(unit, out, name or unit) -- hidden for this one: skip it
+		-- a big raid is read in turns: at most GROUP_BUDGET members a check, the longest unread first; the others count
+		-- with what was read of them in the last GROUP_KEEP seconds (only while they are still near you)
+		local now = GetTime()
+		local units = NearbyGroup()
+		table.sort(units, function(a, b)
+			local ca, cb = groupCache[a], groupCache[b]
+			return (ca and ca.at or -1) < (cb and cb.at or -1)
+		end)
+		local read = 0
+		local keep = math.max(GROUP_KEEP, math.ceil(#units / GROUP_BUDGET) * 5 + 10)
+		for _, unit in ipairs(units) do
+			local who = Plain(UnitName(unit)) or unit
+			local cached = groupCache[unit]
+			if read < GROUP_BUDGET then
+				read = read + 1
+				local got = {}
+				if not ReadUnitBuffs(unit, got, who) then got = {} end -- hidden for this one: nothing from it
+				cached = { who = who, buffs = got, at = now }
+				groupCache[unit] = cached
+			end
+			if cached and cached.who == who and now - cached.at <= keep then
+				for _, buff in ipairs(cached.buffs) do out[#out + 1] = buff end
+			end
 		end
 	end
 	return out
@@ -936,9 +985,12 @@ end
 -- read (nothing in instances, where the identity is hidden); a known level range only grows.
 local function RememberUnit(unit)
 	if not UnitExists(unit) or Plain(UnitIsPlayer(unit)) ~= false then return end
+	-- pets, demons, totems and other things a player controls are no creatures you met
+	if UnitPlayerControlled and Plain(UnitPlayerControlled(unit)) ~= false then return end
 	local npcID = NpcID(unit)
 	local name = Plain(UnitName(unit))
 	local typeName, typeID = UnitCreatureType(unit)
+	if npcID and PET_IDS[npcID] then return end
 	if not npcID or not name or IsSecret(typeName) or not typeName then return end
 	local level = Plain(UnitLevel(unit))
 	local class = Plain(UnitClassification(unit))
@@ -1194,6 +1246,12 @@ local function Setup()
 	for k, v in pairs(DEFAULTS) do
 		if db[k] == nil then db[k] = type(v) == "table" and {} or v end
 	end
+	-- players' pets that older versions saved as creatures you met (and that the outside NPC lists carry under
+	-- the names players gave them)
+	for id in pairs(PET_IDS) do
+		db.seen[id] = nil
+		if ns.NPC_DB then ns.NPC_DB[id] = nil end
+	end
 	if GameFontHighlight and GameFontHighlight.GetFont then
 		fontPath = GameFontHighlight:GetFont() or fontPath
 	end
@@ -1233,6 +1291,7 @@ frame:SetScript("OnEvent", function(_, event, arg1)
 	elseif event == "UNIT_AURA" then
 		if arg1 == "player" then ScheduleCheck(0.4) end
 	elseif event == "GROUP_ROSTER_UPDATE" then
+		ns.ClearGroupCache() -- unit tokens now point at other people
 		ScheduleCheck(0.4)
 	elseif event == "PLAYER_REGEN_ENABLED" then
 		ScheduleCheck(0.4) -- buffs can be read again after combat
