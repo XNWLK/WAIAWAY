@@ -35,6 +35,7 @@ the line for every item that would.
 - `test`: show the target bar without a target, so you can move it
 - `forget`: forget the biomes learned from biome item buffs
 - `group`: also use the biome item buffs of group members near you (on by default)
+- `glow`: highlight the items in your bags and character sheet that work here (green), on your target (orange) or both (gold); on by default
 - `debug`: print the raw values
 
 ## Where the data comes from

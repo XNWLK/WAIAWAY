@@ -29,6 +29,7 @@ local DEFAULTS = {
 	pos = {}, -- [bar key] = { point, relativePoint, x, y }
 	seen = {}, -- [npcID] = what WAIAWAY saw when you targeted it, for the list window
 	groupBuffs = true, -- also read the biome buffs of group members near you
+	highlight = true, -- glow on the items in your bags and character sheet that work here / on your target
 	learned = {}, -- ["Zone|Subzone"] = { [biome] = buff spell ID }: biomes a biome item's buff proved there
 }
 local DEFAULT_POS = {
@@ -725,7 +726,11 @@ ns.ProvenBiomes = ProvenBiomes
 
 local function UpdateLocation()
 	local bar = bars.location
-	if not db.showLocation then bar:Hide(); return end
+	if not db.showLocation then
+		bar:Hide()
+		if ns.SetHighlight then ns.SetHighlight("location", nil) end
+		return
+	end
 	local ctx = Location()
 	local row, how = LookupBiome(ctx)
 	ctx.row, ctx.how = row, how
@@ -781,6 +786,7 @@ local function UpdateLocation()
 	SetPart(bar, 1, table.concat(parts, SEP))
 	SizeBar(bar)
 	lastLocation = ctx
+	if ns.SetHighlight then ns.SetHighlight("location", ctx.items) end
 	bar:Show()
 end
 
@@ -1030,9 +1036,14 @@ end
 local function UpdateTarget()
 	local bar = bars.target
 	local unit = "target"
-	if not db.showTarget then bar:Hide(); return end
+	if not db.showTarget then
+		bar:Hide()
+		if ns.SetHighlight then ns.SetHighlight("target", nil) end
+		return
+	end
 	if not UnitExists(unit) then
 		lastTarget = nil
+		if ns.SetHighlight then ns.SetHighlight("target", nil) end
 		if testMode then
 			SetPart(bar, 1, "Target line")
 			SetPart(bar, 2, SEP .. GRAY .. "drag me|r")
@@ -1084,13 +1095,8 @@ local function UpdateTarget()
 		end
 		if Plain(className) then rest[#rest + 1] = Plain(className) end
 		info.player, info.race, info.class = true, Plain(race), Plain(classFile)
-		-- players are humanoids; their race can be an item subtype too (Orc, Troll, Dwarf, Gnome, Night Elf...)
-		local subSet = {}
-		if info.race then
-			subSet[info.race] = true
-			if info.race:find("Elf") then subSet.Elf = true end
-		end
-		info.items = MatchingItems({ type = { Humanoid = true }, subtype = subSet })
+		-- item effects against creature types and subtypes do not work on players
+		info.items = {}
 	else
 		local typeName, typeID = UnitCreatureType(unit)
 		if IsSecret(typeName) then
@@ -1156,6 +1162,11 @@ local function UpdateTarget()
 
 	SizeBar(bar, secretCount)
 	lastTarget = info
+	-- the glow in bags and on the character sheet: only for an NPC you can attack
+	if ns.SetHighlight then
+		local enemy = isPlayer == false and Plain(UnitCanAttack("player", unit)) == true
+		ns.SetHighlight("target", enemy and info.items or nil)
+	end
 
 	-- remember the NPC for the list window (only what could be read: nothing in instances where it is hidden)
 	if not isPlayer then RememberUnit(unit) end
@@ -1217,6 +1228,7 @@ ns.Safe, ns.RefreshLocation = Safe, RefreshLocation
 -- rather than the last target's details
 local function RefreshTarget()
 	if Safe(UpdateTarget) then return end
+	if ns.SetHighlight then ns.SetHighlight("target", nil) end
 	local bar = bars.target
 	local ok = pcall(function()
 		local name = UnitName("target")
@@ -1431,7 +1443,7 @@ local function Percent(value) return value .. "%" end
 
 local function CreateOptions()
 	options = CreateFrame("Frame", "WAIAWAYOptions", UIParent, "BasicFrameTemplateWithInset")
-	options:SetSize(300, 538)
+	options:SetSize(300, 566)
 	options:SetPoint("CENTER")
 	options:SetFrameStrata("DIALOG")
 	options:SetMovable(true)
@@ -1488,6 +1500,10 @@ local function CreateOptions()
 		function() return not db.minimap.hide end,
 		function(value) db.minimap.hide = not value; if UpdateMinimapButton then UpdateMinimapButton() end end)
 	showMinimap:SetPoint("TOPLEFT", showLevel, "BOTTOMLEFT", 0, -2)
+	local highlight = CreateCheckbox(options, "Highlight matching items in bags",
+		function() return db.highlight end,
+		function(value) db.highlight = value; if ns.RefreshHighlights then ns.RefreshHighlights() end end)
+	highlight:SetPoint("TOPLEFT", showMinimap, "BOTTOMLEFT", 0, -2)
 
 	local list = CreateButton(options, "Open the list (zones, enemies, categories)", 240, function()
 		if ns.ToggleList then ns.ToggleList() end
@@ -1637,6 +1653,7 @@ local HELP = {
 	"/waiaway level - show the target's level on the target line",
 	"/waiaway forget - forget the biomes learned from biome item buffs",
 	"/waiaway group - also use the biome item buffs of group members near you",
+	"/waiaway glow - highlight the items in your bags and character sheet that work here or on your target",
 	"/waiaway location | target - show or hide a line",
 	"/waiaway minimap - show or hide the minimap button",
 	"/waiaway test - show the target line without a target, to move it",
@@ -1674,6 +1691,9 @@ SlashCmdList.WAIAWAY = function(msg)
 		Toggle("showFamily", "beast family")
 	elseif cmd == "name" then
 		Toggle("showName", "target name")
+	elseif cmd == "glow" then
+		Toggle("highlight", "highlighting matching items")
+		if ns.RefreshHighlights then ns.RefreshHighlights() end
 	elseif cmd == "group" then
 		Toggle("groupBuffs", "group members' biome buffs")
 		ScheduleCheck(0.4)

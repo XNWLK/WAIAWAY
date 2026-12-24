@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.9
+- Items in your bags and on your character sheet glow when they work where you are (green), on your target (orange) or both (gold), with a line in the item tooltip. `/waiaway glow` or the settings turn it off. Works with the game's own bag windows; bag addons that draw their own buttons are not covered.
+- Players as targets no longer show items: creature-type and subtype effects do not work on players.
+
 ## v1.8
 - Group members' biome buffs now really count: the game hides the usual in-range check from addons, so WAIAWAY asks the distance instead. A big raid is read in turns (8 members a check).
 - Other players' pets, demons and totems are no longer saved as creatures you met, and the ones saved so far are removed (also three warlock demons that the outside NPC lists carried under players' names).
