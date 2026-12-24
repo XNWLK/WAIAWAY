@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.10
+- A third line shows the icons of the items you carry that work right now (worn ones first); hover it for what each does. `/waiaway items` or the settings hide it.
+- The items line has its own icon size (settings slider or `/waiaway icons 12-48`), separate from the font size.
+- The settings window is wider, so no text runs past its edge or the buttons.
+- Dungeons that hide your target: WAIAWAY tries the target's 3D model for its creature type; if that is hidden too, the items for the dungeon's enemy types glow ("may work on your target").
+- 30 more items: effects worded "damage done to Undead" and the like were missed (Rune of the Dawn, Mark of the Champion, the Undead Slaying gloves, Consecrated Sharpening Stone, Blessed Wizard Oil, Beastslayer, Lok'delar, tier 1 set bonuses...). Found now from the game's own effect data, not just the wording.
+- Far fewer wrong guessed subtypes ("Elf?", "Dwarf?", "Orc?"...): NPCs that spawn with several looks (all of Scholomance's students, Theramore infiltrators, Venture Co. workers) no longer take one look's race; the 3D model is read fresh for every creature, so it can no longer pick up the previous one's; dragons in elf form are no elves. Models saved by older versions are read again.
+- `/waiaway debug` reports the glow: what it hooked, what matches and which matching items you carry.
+
 ## v1.9
 - Items in your bags and on your character sheet glow when they work where you are (green), on your target (orange) or both (gold), with a line in the item tooltip. `/waiaway glow` or the settings turn it off. Works with the game's own bag windows; bag addons that draw their own buttons are not covered.
 - Players as targets no longer show items: creature-type and subtype effects do not work on players.

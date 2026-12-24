@@ -12,7 +12,7 @@ Hover a bar for details.
 **Minimap button:** left-click for the settings (font size, background transparency, scale, lock, what to show),
 shift-click for the list, right-click to lock or unlock the bars, drag to move it.
 
-**The list** (`/waiaway list`): every zone with its biomes, every NPC in Forever (about 15,600) with its type,
+**The list** (`/waiaway list`): every zone with its biomes, every NPC in Forever (about 15,500) with its type,
 subtypes, level and zone, every item whose effect depends on a biome, time, zone or creature, and every category
 (biomes, subtypes, creature types). Search it, sort any column, and click a row to see what is in it. Enemies you
 target, mouse over or see a nameplate of are remembered as you met them.
@@ -35,6 +35,8 @@ the line for every item that would.
 - `test`: show the target bar without a target, so you can move it
 - `forget`: forget the biomes learned from biome item buffs
 - `group`: also use the biome item buffs of group members near you (on by default)
+- `icons 24`: icon size on the items line (12-48)
+- `items`: show or hide the third line, the icons of the items you carry that work right now
 - `glow`: highlight the items in your bags and character sheet that work here (green), on your target (orange) or both (gold); on by default
 - `debug`: print the raw values
 

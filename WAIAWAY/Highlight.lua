@@ -19,6 +19,7 @@ local LABELS = {
 }
 
 local sources = { location = {}, target = {} } -- [source] = list of Items.lua entries
+local targetMaybe -- the dungeon's enemy types, when the target is hidden and its items only MAY work
 local active = {} -- [itemID] = "location" / "target" / "both"
 local signature = { location = "", target = "" }
 local glows = setmetatable({}, { __mode = "k" }) -- [button] = texture (kept here, not on the button: no taint)
@@ -138,17 +139,76 @@ end
 ns.RefreshHighlights = RefreshAll
 
 -- items: a list of Items.lua entries (nil / empty = none)
-function ns.SetHighlight(source, items)
+-- what you carry (bags 0 to the last bag, and your gear): [itemID] = "worn" / "bag", rebuilt when either changes
+local owned
+local function Owned()
+	if owned then return owned end
+	owned = {}
+	if C_Container and C_Container.GetContainerNumSlots then
+		for bag = 0, (NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4) do
+			local okN, n = pcall(C_Container.GetContainerNumSlots, bag)
+			for slot = 1, (okN and type(n) == "number" and n or 0) do
+				local ok, id = pcall(C_Container.GetContainerItemID, bag, slot)
+				if ok and type(id) == "number" and not owned[id] then owned[id] = "bag" end
+			end
+		end
+	end
+	for slot = 1, 19 do
+		local ok, id = pcall(GetInventoryItemID, "player", slot)
+		if ok and type(id) == "number" then owned[id] = "worn" end
+	end
+	return owned
+end
+
+-- the Items.lua entries that work right now and that you carry, worn ones first:
+-- { { item = entry, id = the piece you have, kind = "location" / "target" / "both", worn = true / false }, ... }
+function ns.OwnedMatches()
+	local have = Owned()
+	local out, seen, shownIds = {}, {}, {}
+	for _, source in ipairs({ "target", "location" }) do
+		for _, item in ipairs(sources[source]) do
+			if not seen[item] then
+				local first, worn
+				for _, id in ipairs(ItemIDs(item)) do
+					if have[id] then
+						first = first or id
+						if have[id] == "worn" then worn = true end
+					end
+				end
+				if first and not shownIds[first] then
+					shownIds[first] = true
+					seen[item] = true
+					out[#out + 1] = { item = item, id = first, kind = active[first] or source, worn = worn or false }
+				end
+			end
+		end
+	end
+	table.sort(out, function(a, b)
+		if a.worn ~= b.worn then return a.worn end
+		return a.item.name < b.item.name
+	end)
+	return out, targetMaybe
+end
+
+local function Changed()
+	if ns.OnMatchesChanged then pcall(ns.OnMatchesChanged) end
+end
+
+-- items: a list of Items.lua entries (nil / empty = none); maybe: for the target, the dungeon's enemy types when
+-- the game hides the target (the items then MAY work on it)
+function ns.SetHighlight(source, items, maybe)
 	items = items or {}
 	local ids = {}
 	for _, item in ipairs(items) do ids[#ids + 1] = item.id end
 	table.sort(ids)
-	local sig = table.concat(ids, ",")
+	local sig = table.concat(ids, ",") .. "|" .. tostring(maybe)
 	if sig == signature[source] then return end
 	signature[source] = sig
 	sources[source] = items
+	if source == "target" then targetMaybe = maybe end
 	Rebuild()
 	RefreshAll()
+	Changed()
 end
 
 -- one line in the item tooltip of a marked item
@@ -159,18 +219,57 @@ local function OnItemTooltip(tooltip, data)
 	local kind = active[id]
 	if not kind then return end
 	local c = COLORS[kind]
-	tooltip:AddLine("WAIAWAY: " .. LABELS[kind], c[1], c[2], c[3])
+	local label = LABELS[kind]
+	if targetMaybe and kind ~= "location" then
+		label = label:gsub("works on your target", "may work on your target (this dungeon has " .. targetMaybe .. ")")
+	end
+	tooltip:AddLine("WAIAWAY: " .. label, c[1], c[2], c[3])
+end
+
+-- for /waiaway debug: what the glow knows and what it found in your bags and gear
+local tooltipHooked, hookedAt = false, nil
+function ns.HighlightDebug()
+	local hooked, shown = 0, 0
+	for _ in pairs(hookedBags) do hooked = hooked + 1 end
+	for _, tex in pairs(glows) do if tex:IsShown() then shown = shown + 1 end end
+	local marked = { location = 0, target = 0 }
+	for source, items in pairs(sources) do marked[source] = #items end
+	-- matching items you have: bags 0-4 and the 19 gear slots
+	local have = {}
+	if C_Container and C_Container.GetContainerNumSlots then
+		for bag = 0, 4 do
+			local okN, n = pcall(C_Container.GetContainerNumSlots, bag)
+			for slot = 1, (okN and n or 0) do
+				local ok, id = pcall(C_Container.GetContainerItemID, bag, slot)
+				if ok and id and active[id] then have[#have + 1] = id .. " in bag " .. bag .. " (" .. active[id] .. ")" end
+			end
+		end
+	end
+	for slot = 1, 19 do
+		local ok, id = pcall(GetInventoryItemID, "player", slot)
+		if ok and id and active[id] then have[#have + 1] = id .. " worn (" .. active[id] .. ")" end
+	end
+	return string.format("glow %s, hooked at login %s: bag windows %d, character sheet %s, tooltip %s; matching here %d, "
+		.. "on target %d; glowing buttons %d; matching items you carry: %s",
+		Enabled() and "on" or "off", tostring(hookedAt), hooked, tostring(paperHooked), tostring(tooltipHooked),
+		marked.location, marked.target, shown, #have > 0 and table.concat(have, ", ") or "none")
 end
 
 local loader = CreateFrame("Frame")
 loader:RegisterEvent("PLAYER_LOGIN")
-loader:SetScript("OnEvent", function()
+loader:RegisterEvent("BAG_UPDATE_DELAYED")
+loader:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
+loader:SetScript("OnEvent", function(_, event)
+	owned = nil
+	if event ~= "PLAYER_LOGIN" then Changed(); return end
+	hookedAt = "yes"
 	HookBags()
 	HookPaperDoll()
 	if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
-		pcall(TooltipDataProcessor.AddTooltipPostCall, Enum.TooltipDataType.Item, function(tooltip, data)
+		tooltipHooked = pcall(TooltipDataProcessor.AddTooltipPostCall, Enum.TooltipDataType.Item, function(tooltip, data)
 			pcall(OnItemTooltip, tooltip, data)
 		end)
 	end
 	RefreshAll()
+	Changed()
 end)

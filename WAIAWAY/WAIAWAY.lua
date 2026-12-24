@@ -24,6 +24,8 @@ local DEFAULTS = {
 	showName = true, -- the target's name at the start of the target line (off: e.g. with the line above the target frame)
 	showLocation = true,
 	showTarget = true,
+	showItems = true, -- third line: icons of the items you carry that work right now
+	iconSize = 18, -- size of the icons on the items line (its own setting, not the font size)
 	bgAlpha = 0, -- background opacity (the settings show it as transparency)
 	minimap = {}, -- angle around the minimap, hide
 	pos = {}, -- [bar key] = { point, relativePoint, x, y }
@@ -35,6 +37,7 @@ local DEFAULTS = {
 local DEFAULT_POS = {
 	location = { "TOP", "TOP", 0, -110 },
 	target = { "TOP", "TOP", 0, -134 },
+	items = { "TOP", "TOP", 0, -158 },
 }
 
 -- NPC IDs of players' pets and demons: the hunter pet, Imp, Felhunter, Voidwalker, Succubus, Incubus, Felguard,
@@ -45,7 +48,8 @@ local PET_IDS = {
 }
 
 local db
-local bars = {} -- location, target
+local bars = {}
+local ItemsTooltip -- set further down (line 3) -- location, target
 local testMode = false -- target line shows a placeholder while there is no target, so it can be moved
 
 local GRAY = "|cff8a8a8a"
@@ -908,46 +912,65 @@ ns.TypeName, ns.NpcIDByName = TypeName, NpcIDByName
 -- the 3D model a unit uses (a FileDataID), read through an invisible model frame. The server decides subtypes
 -- such as Dinosaur by itself, but a devilsaur model is a strong hint, even on an undead one. Models load in the
 -- background: if it is not there yet, onLoaded runs once it is.
-local probe, probeNpc, probeLoaded
-local modelByNpc = {}
-local function ModelOf(unit, npcID, onLoaded)
-	if npcID and modelByNpc[npcID] then return modelByNpc[npcID] end
-	if not ns.SUBTYPE_BY_MODEL then return nil end
-	if not probe then
-		probe = CreateFrame("PlayerModel", nil, UIParent)
-		probe:SetSize(1, 1)
-		probe:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -10, 10)
-		probe:SetAlpha(0)
-		probe:SetScript("OnModelLoaded", function()
-			local okID, id = pcall(probe.GetModelFileID, probe)
-			id = okID and Plain(id) or nil
-			local npc, cb = probeNpc, probeLoaded
-			probeNpc, probeLoaded = nil, nil
-			if type(id) ~= "number" or id == 0 then return end
-			if npc then
-				modelByNpc[npc] = id
-				if db.seen[npc] and db.seen[npc].m ~= id then
-					db.seen[npc].m = id
-					if ns.ListSeenChanged then ns.ListSeenChanged() end
-				end
+local modelByNpc = {} -- [npcID] = the last model seen for it (for the list window)
+local modelByGuid = {} -- [GUID] = model: one spawn keeps its model (an NPC can spawn with several)
+-- hidden PlayerModels that read a unit's 3D model: one for the target, one for mouseover / nameplates, so a
+-- mouseover never takes over the target's pending load
+local probes = {}
+local function Probe(slot)
+	local p = probes[slot]
+	if p then return p end
+	local frame = CreateFrame("PlayerModel", nil, UIParent)
+	frame:SetSize(1, 1)
+	frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -10, 10)
+	frame:SetAlpha(0)
+	p = { frame = frame }
+	frame:SetScript("OnModelLoaded", function()
+		local okID, id = pcall(frame.GetModelFileID, frame)
+		id = okID and Plain(id) or nil
+		local npc, cb, guid = p.npc, p.cb, p.guid
+		p.npc, p.cb, p.guid = nil, nil, nil
+		if type(id) ~= "number" or id == 0 then return end
+		if guid then modelByGuid[guid] = id end
+		if npc then
+			modelByNpc[npc] = id
+			if db.seen[npc] and db.seen[npc].m ~= id then
+				db.seen[npc].m = id
+				if ns.ListSeenChanged then ns.ListSeenChanged() end
 			end
-			if cb then cb() end
-		end)
-	end
-	local ok = pcall(probe.SetUnit, probe, unit)
-	if not ok then return nil end
-	local okID, id = pcall(probe.GetModelFileID, probe)
+		end
+		if cb then cb() end
+	end)
+	probes[slot] = p
+	return p
+end
+
+local function ModelOf(unit, npcID, onLoaded)
+	if not ns.SUBTYPE_BY_MODEL then return nil end
+	local guid = Plain(UnitGUID(unit))
+	if guid and modelByGuid[guid] then return modelByGuid[guid] end
+	local p = Probe(unit == "target" and "target" or "other")
+	local frame = p.frame
+	-- cleared first: right after SetUnit the frame can still answer with the previous unit's model
+	pcall(frame.ClearModel, frame)
+	if not pcall(frame.SetUnit, frame, unit) then return nil end
+	local okID, id = pcall(frame.GetModelFileID, frame)
 	id = okID and Plain(id) or nil
 	if type(id) ~= "number" or id == 0 then
-		probeNpc, probeLoaded = npcID, onLoaded
+		p.npc, p.cb, p.guid = npcID, onLoaded, guid
 		return nil
 	end
-	probeNpc, probeLoaded = nil, nil -- answered at once: nothing is waiting any more
+	p.npc, p.cb, p.guid = nil, nil, nil -- answered at once: nothing is waiting any more
+	if guid then modelByGuid[guid] = id end
 	if npcID then modelByNpc[npcID] = id end
 	return id
 end
 
-local function Subtypes(npcID, name, model)
+-- player-race subtypes a model can suggest; only for humanoids and undead (a dragon in elf form is no elf)
+local RACE_SUBTYPES = { Elf = true, Dwarf = true, Orc = true, Gnome = true, Troll = true, Human = true, Tauren = true,
+	Goblin = true, Worgen = true }
+
+local function Subtypes(npcID, name, model, typeID)
 	local found, seen, from = {}, {}, {}
 	local function Add(list, guessed, source)
 		for _, s in ipairs(list) do
@@ -969,9 +992,11 @@ local function Subtypes(npcID, name, model)
 	if not model and npcID and ns.NPC_DB and ns.NPC_DB[npcID] then model = ns.NPC_DB[npcID][7] end
 	local byModel = #found == 0 and model and ns.SUBTYPE_BY_MODEL and ns.SUBTYPE_BY_MODEL[model]
 	if byModel then
+		typeID = typeID or (npcID and ns.NPC_DB and ns.NPC_DB[npcID] and ns.NPC_DB[npcID][2])
+		local raceOK = not typeID or typeID == 6 or typeID == 7
 		local new = {}
 		for _, sub in ipairs(byModel) do
-			if not seen[sub] then new[#new + 1] = sub end
+			if not seen[sub] and (raceOK or not RACE_SUBTYPES[sub]) then new[#new + 1] = sub end
 		end
 		if #new > 0 then Add(new, true, "its 3D model (guess, shown with ?)") end
 	end
@@ -1031,6 +1056,64 @@ local function RefreshTargetLater()
 	if modelRetried then return end
 	modelRetried = true
 	if ns.RefreshTarget then ns.RefreshTarget() end
+end
+
+-- the creature type a 3D model belongs to, when every NPC known to use it has the same type (the built-in list's
+-- models plus the ones you met): for dungeons, where the type itself is hidden but the model may not be
+local typeByModel
+local function TypeByModel(model)
+	if not model then return nil end
+	if not typeByModel then
+		local types = {}
+		local function Add(m, tid)
+			if type(m) ~= "number" or type(tid) ~= "number" or tid == 10 then return end
+			local t = types[m]
+			if t == nil then types[m] = tid elseif t ~= tid then types[m] = false end
+		end
+		for _, npc in pairs(ns.NPC_DB or {}) do Add(npc[7], npc[2]) end
+		for _, seen in pairs(db.seen) do Add(seen.m, seen.tid) end
+		typeByModel = types
+	end
+	local tid = typeByModel[model]
+	if tid == nil then
+		-- a model met since the map was built
+		for _, seen in pairs(db.seen) do
+			if seen.m == model and type(seen.tid) == "number" then return seen.tid end
+		end
+	end
+	return tid or nil
+end
+
+-- every creature type and subtype among the NPCs the built-in list has for this dungeon: the last resort when
+-- the game hides your target there (the glow then marks what MAY work on it)
+local dungeonCache = {}
+local function DungeonKinds(instName)
+	if not instName or not ns.NPC_ZONES then return nil end
+	if dungeonCache[instName] ~= nil then return dungeonCache[instName] or nil end
+	local index
+	for i, zone in pairs(ns.NPC_ZONES) do if zone == instName then index = i end end
+	local kinds = index and { types = {}, subtypes = {}, typeList = {} } or false
+	if index then
+		for id, npc in pairs(ns.NPC_DB or {}) do
+			local z = npc[6]
+			local here = z == index
+			if type(z) == "table" then for _, zi in ipairs(z) do if zi == index then here = true end end end
+			if here and npc[2] ~= 8 and npc[2] ~= 10 and npc[2] ~= 12 and npc[2] ~= 14 then -- no critters or pets
+				local name = TypeName(npc[2])
+				if name and not kinds.types[name] then
+					kinds.types[name] = true
+					kinds.typeList[#kinds.typeList + 1] = name
+				end
+				for _, sub in ipairs(Subtypes(id, npc[1], npc[7]) or {}) do
+					if not sub[2] then kinds.subtypes[sub[1]] = true end -- known ones only, no guesses
+				end
+			end
+		end
+		table.sort(kinds.typeList)
+		if #kinds.typeList == 0 then kinds = false end
+	end
+	dungeonCache[instName] = kinds
+	return kinds or nil
 end
 
 local function UpdateTarget()
@@ -1105,10 +1188,12 @@ local function UpdateTarget()
 			local npcID = NpcIDByName(Plain(name))
 			local model = ModelOf(unit, npcID, RefreshTargetLater)
 			info.model = model
+			local modelType = not npcID and TypeName(TypeByModel(model)) or nil
+			info.modelType = modelType
 			if npcID or model then
 				local npc = npcID and ns.NPC_DB[npcID] or {}
 				local subs, how = Subtypes(npcID, npc[1], model)
-				local known = TypeName(npc[2])
+				local known = TypeName(npc[2]) or modelType
 				info.npcID, info.subHow, info.byName = npcID, how, true
 				local subSet, extra = {}, {}
 				for _, s in ipairs(subs or {}) do
@@ -1116,7 +1201,23 @@ local function UpdateTarget()
 					if s[1] ~= known then extra[#extra + 1] = Colored(SUBTYPE_COLOR, s[1] .. (s[2] and "?" or "")) end
 				end
 				info.items = MatchingItems({ type = known and { [known] = true } or {}, subtype = subSet })
+				-- known = a type, or a subtype that is no guess; guessed ones (shown with ?) still add the dungeon's kinds
+				local sure = known ~= nil
+				for _, s in ipairs(subs or {}) do if not s[2] then sure = true end end
+				info.known, info.subSet = sure, subSet
 				if #extra > 0 then rest[#rest + 1] = table.concat(extra, GRAY .. " \194\183 |r") end
+			end
+			-- nothing worked out: what this dungeon's enemies are
+			if not info.known then
+				local instName, instType = GetInstanceInfo()
+				local kinds = (instType == "party" or instType == "raid") and DungeonKinds(instName)
+				if kinds then
+					local subtypes = {}
+					for k in pairs(kinds.subtypes) do subtypes[k] = true end
+					for k in pairs(info.subSet or {}) do subtypes[k] = true end
+					info.items = MatchingItems({ type = kinds.types, subtype = subtypes })
+					info.maybe, info.dungeonTypes = true, table.concat(kinds.typeList, ", ")
+				end
 			end
 		else
 			typeID = Plain(typeID)
@@ -1125,7 +1226,7 @@ local function UpdateTarget()
 			local npcID = NpcID(unit) or NpcIDByName(Plain(name))
 			local model = ModelOf(unit, npcID, RefreshTargetLater)
 			info.model = model
-			local subs, how = Subtypes(npcID, Plain(name), model)
+			local subs, how = Subtypes(npcID, Plain(name), model, typeID)
 			info.npcID, info.typeName, info.typeID, info.subHow = npcID, typeName, typeID, how
 			local subSet = {}
 			for _, s in ipairs(subs or {}) do subSet[s[1]] = true end
@@ -1165,7 +1266,17 @@ local function UpdateTarget()
 	-- the glow in bags and on the character sheet: only for an NPC you can attack
 	if ns.SetHighlight then
 		local enemy = isPlayer == false and Plain(UnitCanAttack("player", unit)) == true
-		ns.SetHighlight("target", enemy and info.items or nil)
+		if not enemy and info.secret.type then
+			-- in a dungeon that hides the target, an answer the game hides counts as an enemy, as long as it is not
+			-- one of your group
+			local rawPlayer, rawAttack = UnitIsPlayer(unit), UnitCanAttack("player", unit)
+			local _, instType = GetInstanceInfo()
+			local pve = instType == "party" or instType == "raid"
+			local mine = Plain(UnitInParty(unit)) == true or Plain(UnitInRaid(unit)) ~= nil
+			enemy = pve and not mine and (IsSecret(rawPlayer) or rawPlayer == false)
+				and (IsSecret(rawAttack) or rawAttack == true)
+		end
+		ns.SetHighlight("target", enemy and info.items or nil, info.maybe and info.dungeonTypes or nil)
 	end
 
 	-- remember the NPC for the list window (only what could be read: nothing in instances where it is hidden)
@@ -1194,7 +1305,9 @@ local function TargetTooltip(bar)
 			if info.model then GameTooltip:AddDoubleLine("Model file", tostring(info.model), 1, 0.82, 0, 0.7, 0.7, 0.7) end
 			if info.family then GameTooltip:AddDoubleLine("Family", info.family, 1, 0.82, 0, 1, 1, 1) end
 		end
-		AddItemLines(info.items or {}, "Items that work on this target (green = you wear it)", 12)
+		AddItemLines(info.items or {}, info.maybe
+			and ("Items that may work on this target: this dungeon has " .. tostring(info.dungeonTypes) .. " (green = you wear it)")
+			or "Items that work on this target (green = you wear it)", 12)
 		if next(info.secret) then
 			GameTooltip:AddLine("Some of this is hidden by the game here (instance): shown as-is; subtypes are looked up by name or model where possible.", 0.6, 0.6, 0.6, true)
 		end
@@ -1260,6 +1373,10 @@ local function Setup()
 	end
 	-- players' pets that older versions saved as creatures you met (and that the outside NPC lists carry under
 	-- the names players gave them)
+	if not db.modelsChecked then
+		for _, seen in pairs(db.seen) do seen.m = nil end -- read again with the fixed probe (v1.10)
+		db.modelsChecked = 1
+	end
 	for id in pairs(PET_IDS) do
 		db.seen[id] = nil
 		if ns.NPC_DB then ns.NPC_DB[id] = nil end
@@ -1269,6 +1386,7 @@ local function Setup()
 	end
 	CreateBar("location", 1).ShowTooltip = LocationTooltip
 	CreateBar("target", 4).ShowTooltip = TargetTooltip
+	CreateBar("items", 1).ShowTooltip = ItemsTooltip
 	if db.minimap.angle == nil then db.minimap.angle = 200 end
 	if ns.CreateMinimapButton then ns.CreateMinimapButton() end
 
@@ -1333,9 +1451,66 @@ local function RefreshFonts()
 	end
 end
 
+---------------------------------------------------------------------------
+-- Line 3: your items that work right now
+---------------------------------------------------------------------------
+local ITEM_KIND_COLORS = { location = "4DFF59", target = "FF8026", both = "FFD933" }
+local ITEM_KIND_WORDS = { location = "here", target = "on your target", both = "here and on your target" }
+
+local function UpdateItemsBar()
+	local bar = bars.items
+	if not bar then return end
+	if not db.showItems then bar:Hide(); return end
+	local list = ns.OwnedMatches and ns.OwnedMatches() or {}
+	if #list == 0 then
+		if testMode then
+			SetPart(bar, 1, "Items line" .. SEP .. GRAY .. "drag me|r")
+			SizeBar(bar)
+			bar:Show()
+		else
+			bar:Hide()
+		end
+		return
+	end
+	local size = db.iconSize or 18
+	local icons = {}
+	for _, m in ipairs(list) do
+		local icon = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(m.id)
+		icons[#icons + 1] = "|T" .. (icon or 134400) .. ":" .. size .. ":" .. size .. ":0:0:64:64:5:59:5:59|t"
+	end
+	SetPart(bar, 1, table.concat(icons, " "))
+	SizeBar(bar)
+	bar:SetHeight(math.max(db.fontSize, size) + PAD_Y * 2 + 2)
+	bar:Show()
+end
+local function RefreshItemsBar() Safe(UpdateItemsBar) end
+ns.OnMatchesChanged = RefreshItemsBar
+
+function ItemsTooltip(bar)
+	GameTooltip:SetOwner(bar, "ANCHOR_BOTTOM")
+	GameTooltip:AddLine("Your items that work right now")
+	local list, maybe = {}, nil
+	if ns.OwnedMatches then list, maybe = ns.OwnedMatches() end
+	if #list == 0 then GameTooltip:AddLine("None of the items you carry work here or on your target.", 0.7, 0.7, 0.7, true) end
+	for _, m in ipairs(list) do
+		local word = ITEM_KIND_WORDS[m.kind] or ""
+		if maybe and m.kind ~= "location" then word = word:gsub("on your target", "maybe on your target") end
+		GameTooltip:AddDoubleLine("|cff" .. (ITEM_KIND_COLORS[m.kind] or "FFFFFF") .. m.item.name .. "|r",
+			(m.worn and "worn" or "in your bags") .. ", " .. word, 1, 1, 1, 0.7, 0.7, 0.7)
+		GameTooltip:AddLine("   " .. m.item.effect, 0.6, 0.6, 0.6, true)
+	end
+	if maybe then
+		GameTooltip:AddLine(" ")
+		GameTooltip:AddLine("The game hides your target in this dungeon: orange items work on one of its enemy types ("
+			.. maybe .. ").", 0.7, 0.7, 0.7, true)
+	end
+	GameTooltip:Show()
+end
+
 local function RefreshAll()
 	RefreshLocation()
 	RefreshTarget()
+	RefreshItemsBar()
 end
 
 local function SetLocked(locked)
@@ -1367,6 +1542,7 @@ end
 local function SetTestMode(on)
 	testMode = on and true or false
 	RefreshTarget()
+	RefreshItemsBar()
 end
 
 local function Toggle(key, label)
@@ -1384,6 +1560,7 @@ local widgets = {}
 local widgetCount = 0
 local UpdateMinimapButton -- set with the minimap button below
 
+local OPTIONS_WIDTH = 340
 local function CreateCheckbox(parent, label, get, set)
 	widgetCount = widgetCount + 1
 	local check = CreateFrame("CheckButton", "WAIAWAYOptionsCheck" .. widgetCount, parent, "UICheckButtonTemplate")
@@ -1392,6 +1569,9 @@ local function CreateCheckbox(parent, label, get, set)
 	if templateText then templateText:SetText("") end
 	check.Label = check:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	check.Label:SetPoint("LEFT", check, "RIGHT", 2, 0)
+	check.Label:SetWidth(OPTIONS_WIDTH - 90) -- stays inside the window (longer text is cut with ...)
+	check.Label:SetJustifyH("LEFT")
+	check.Label:SetWordWrap(false)
 	check.Label:SetText(label)
 	check:SetScript("OnClick", function(self) set(self:GetChecked() and true or false) end)
 	check.Refresh = function(self) self:SetChecked(get() and true or false) end
@@ -1404,7 +1584,7 @@ local function CreateSlider(parent, label, minValue, maxValue, step, get, set, f
 	widgetCount = widgetCount + 1
 	local name = "WAIAWAYOptionsSlider" .. widgetCount
 	local slider = CreateFrame("Slider", name, parent, "OptionsSliderTemplate")
-	slider:SetWidth(230)
+	slider:SetWidth(OPTIONS_WIDTH - 70)
 	slider:SetMinMaxValues(minValue, maxValue)
 	slider:SetValueStep(step)
 	slider:SetObeyStepOnDrag(true)
@@ -1434,6 +1614,8 @@ end
 local function CreateButton(parent, text, width, onClick)
 	local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
 	button:SetSize(width, 24)
+	local label = button.GetFontString and button:GetFontString()
+	if label then label:SetWidth(width - 16); label:SetWordWrap(false) end
 	button:SetText(text)
 	button:SetScript("OnClick", onClick)
 	return button
@@ -1443,7 +1625,7 @@ local function Percent(value) return value .. "%" end
 
 local function CreateOptions()
 	options = CreateFrame("Frame", "WAIAWAYOptions", UIParent, "BasicFrameTemplateWithInset")
-	options:SetSize(300, 566)
+	options:SetSize(OPTIONS_WIDTH, 646)
 	options:SetPoint("CENTER")
 	options:SetFrameStrata("DIALOG")
 	options:SetMovable(true)
@@ -1477,16 +1659,23 @@ local function CreateOptions()
 		function() return math.floor(db.scale * 100 + 0.5) end,
 		function(value) SetScale(value / 100) end, Percent)
 	scale:SetPoint("TOPLEFT", transparency, "BOTTOMLEFT", 0, -32)
+	local iconSize = CreateSlider(options, "Items line icon size", 12, 48, 1,
+		function() return db.iconSize or 18 end,
+		function(value) db.iconSize = value; RefreshAll() end)
+	iconSize:SetPoint("TOPLEFT", scale, "BOTTOMLEFT", 0, -32)
 
 	local showLocation = CreateCheckbox(options, "Show the location line",
 		function() return db.showLocation end, function(value) db.showLocation = value; RefreshAll() end)
-	showLocation:SetPoint("TOPLEFT", scale, "BOTTOMLEFT", -6, -20)
+	showLocation:SetPoint("TOPLEFT", iconSize, "BOTTOMLEFT", -6, -20)
 	local showTarget = CreateCheckbox(options, "Show the target line",
 		function() return db.showTarget end, function(value) db.showTarget = value; RefreshAll() end)
 	showTarget:SetPoint("TOPLEFT", showLocation, "BOTTOMLEFT", 0, -2)
+	local showItems = CreateCheckbox(options, "Show the items line (item icons)",
+		function() return db.showItems end, function(value) db.showItems = value; RefreshAll() end)
+	showItems:SetPoint("TOPLEFT", showTarget, "BOTTOMLEFT", 0, -2)
 	local showPlace = CreateCheckbox(options, "Zone name in front of the biomes",
 		function() return db.showPlace end, function(value) db.showPlace = value; RefreshAll() end)
-	showPlace:SetPoint("TOPLEFT", showTarget, "BOTTOMLEFT", 0, -2)
+	showPlace:SetPoint("TOPLEFT", showItems, "BOTTOMLEFT", 0, -2)
 	local showFamily = CreateCheckbox(options, "Beast family on the target line",
 		function() return db.showFamily end, function(value) db.showFamily = value; RefreshAll() end)
 	showFamily:SetPoint("TOPLEFT", showPlace, "BOTTOMLEFT", 0, -2)
@@ -1505,11 +1694,11 @@ local function CreateOptions()
 		function(value) db.highlight = value; if ns.RefreshHighlights then ns.RefreshHighlights() end end)
 	highlight:SetPoint("TOPLEFT", showMinimap, "BOTTOMLEFT", 0, -2)
 
-	local list = CreateButton(options, "Open the list (zones, enemies, categories)", 240, function()
+	local list = CreateButton(options, "Open the list (zones, enemies, categories)", OPTIONS_WIDTH - 40, function()
 		if ns.ToggleList then ns.ToggleList() end
 	end)
 	list:SetPoint("BOTTOM", 0, 78)
-	local test = CreateButton(options, "", 240, function(self)
+	local test = CreateButton(options, "", OPTIONS_WIDTH - 40, function(self)
 		SetTestMode(not testMode)
 		self:Refresh()
 	end)
@@ -1518,7 +1707,7 @@ local function CreateOptions()
 	end
 	test:SetPoint("BOTTOM", 0, 48)
 	widgets[#widgets + 1] = test
-	local reset = CreateButton(options, "Reset positions", 240, ResetPositions)
+	local reset = CreateButton(options, "Reset positions", OPTIONS_WIDTH - 40, ResetPositions)
 	reset:SetPoint("BOTTOM", 0, 18)
 
 	options:SetScript("OnShow", function()
@@ -1633,11 +1822,18 @@ local function Debug()
 	for id, from in pairs(ProvenBiomes(ctx)) do proven[#proven + 1] = id .. "=" .. tostring(from) end
 	Print("proven by buffs here: " .. (#proven > 0 and table.concat(proven, ", ") or "none") .. "  key=" .. PlaceKey(ctx))
 	if ns.lastSecretError then Print("last hidden-value error: " .. ns.lastSecretError) end
+	Print(ns.HighlightDebug and ns.HighlightDebug() or "glow: Highlight.lua not loaded (restart the game after an update that adds files)")
 	if UnitExists("target") then
 		local t, tid = UnitCreatureType("target")
 		local secret = C_Secrets and C_Secrets.ShouldUnitIdentityBeSecret and C_Secrets.ShouldUnitIdentityBeSecret("target")
 		Print("target type secret=" .. tostring(IsSecret(t)) .. " identitySecret=" .. tostring(secret)
 			.. (IsSecret(t) and "" or (" type=" .. tostring(t) .. " id=" .. tostring(tid) .. " npc=" .. tostring(NpcID("target")))))
+		local info = lastTarget or {}
+		local rawPlayer, rawAttack = UnitIsPlayer("target"), UnitCanAttack("player", "target")
+		Print("target model=" .. tostring(info.model) .. " type from model=" .. tostring(info.modelType)
+			.. " player=" .. (IsSecret(rawPlayer) and "secret" or tostring(rawPlayer))
+			.. " canAttack=" .. (IsSecret(rawAttack) and "secret" or tostring(rawAttack))
+			.. (info.maybe and (" -> maybe: this dungeon has " .. tostring(info.dungeonTypes)) or ""))
 	end
 end
 
@@ -1647,6 +1843,7 @@ local HELP = {
 	"/waiaway lock | unlock - lock the lines in place (click-through) or make them draggable",
 	"/waiaway reset - put both lines back at the top of the screen",
 	"/waiaway size <8-30> | alpha <0-100> | scale <0.5-3> - font size / background transparency % / scale",
+	"/waiaway icons <12-48> - icon size on the items line",
 	"/waiaway place - show the zone name in front of the biomes",
 	"/waiaway family - show the beast family on the target line",
 	"/waiaway name - show the target's name on the target line",
@@ -1654,7 +1851,7 @@ local HELP = {
 	"/waiaway forget - forget the biomes learned from biome item buffs",
 	"/waiaway group - also use the biome item buffs of group members near you",
 	"/waiaway glow - highlight the items in your bags and character sheet that work here or on your target",
-	"/waiaway location | target - show or hide a line",
+	"/waiaway location | target | items - show or hide a line",
 	"/waiaway minimap - show or hide the minimap button",
 	"/waiaway test - show the target line without a target, to move it",
 	"/waiaway debug - print the raw values",
@@ -1682,6 +1879,11 @@ SlashCmdList.WAIAWAY = function(msg)
 	elseif cmd == "size" and tonumber(arg) then
 		SetFontSize(tonumber(arg))
 		Print("font size " .. db.fontSize)
+	elseif cmd == "icons" and tonumber(arg) then
+		db.iconSize = math.floor(math.min(48, math.max(12, tonumber(arg))))
+		Print("items line icon size " .. db.iconSize)
+		RefreshAll()
+		RefreshOptions()
 	elseif cmd == "alpha" and tonumber(arg) then
 		SetBackgroundAlpha(1 - math.min(100, math.max(0, tonumber(arg))) / 100)
 		Print("background transparency " .. math.floor((1 - db.bgAlpha) * 100 + 0.5) .. "%")
@@ -1707,6 +1909,8 @@ SlashCmdList.WAIAWAY = function(msg)
 		Toggle("showLocation", "location line")
 	elseif cmd == "target" then
 		Toggle("showTarget", "target line")
+	elseif cmd == "items" then
+		Toggle("showItems", "items line")
 	elseif cmd == "minimap" then
 		db.minimap.hide = not db.minimap.hide
 		UpdateMinimapButton()
