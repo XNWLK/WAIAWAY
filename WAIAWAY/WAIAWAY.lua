@@ -974,14 +974,19 @@ local RACE_SUBTYPES = { Elf = true, Dwarf = true, Orc = true, Gnome = true, Trol
 
 local function Subtypes(npcID, name, model, typeID)
 	local found, seen, from = {}, {}, {}
+	-- subtypes a combat log proved this NPC does not have: never guessed
+	local denied = npcID and ns.SUBTYPE_NOT_BY_NPC and ns.SUBTYPE_NOT_BY_NPC[npcID]
+	if denied then for _, s in ipairs(denied) do seen[s] = true end end
 	local function Add(list, guessed, source)
+		local any = false
 		for _, s in ipairs(list) do
 			if not seen[s] then
+				any = true
 				seen[s] = true
 				found[#found + 1] = { s, guessed }
 			end
 		end
-		from[#from + 1] = source
+		if any then from[#from + 1] = source end
 	end
 	if npcID then
 		local label = ns.SUBTYPE_BY_NPC and ns.SUBTYPE_BY_NPC[npcID]

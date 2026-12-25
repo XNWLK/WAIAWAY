@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.13
+- Subtypes proven from 263 Warcraft Logs reports (an "N times as much damage to X" item hitting a creature N times as hard): 19 now sure, among them the Blackhand orcs in Blackrock Spire, Smolderthorn trolls, Hyjal's elves (Anara Chillwind, Elder Sendariel, Mave Whisperwind, Blackthorne Rangers), Izha'Rel and Tor'Rel (Dinosaur), the Treants and Ancient of Decay (Plant), Well of Sorrow and Hoarfrost Revenant (Aquatic).
+- 789 subtypes proven wrong for 229 creatures are no longer guessed (from the name list, the 3D model or the name), e.g. Druid of the Claw is no Elf.
+
 ## v1.12
 - New setting "Target rank (Elite, Rare, Boss)" and `/waiaway rank`: hide the rank on the target line.
 - Gharalis the Abyssal is an Undead and a Dinosaur (proven by a combat log: a "3 times as much damage to Dinosaurs" trinket hit it 3 times as hard), so Dinosaur items light up on it.
