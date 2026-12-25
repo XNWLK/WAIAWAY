@@ -79,28 +79,33 @@ local function BagItemID(button)
 	return nil
 end
 
+-- READ ONLY. Never call Blizzard's bag helpers here (ContainerFrameUtil_EnumerateContainerFrames, a window's
+-- EnumerateValidItems / GetBagSize): they fill caches the first time they run (the list of bag windows, frame.size).
+-- When an addon runs them first, those caches are tainted, the bag buttons set up from them are tainted, and using
+-- an item from the bags gets "WAIAWAY has been blocked from an action only available to the Blizzard UI" (1.14).
+-- So: the window's own button list (frame.Items), the buttons it shows, and nothing written anywhere.
 local function UpdateBagFrame(frame)
-	if not (frame and frame.EnumerateValidItems) then return end
+	local items = type(frame) == "table" and rawget(frame, "Items")
+	if type(items) ~= "table" then return end
 	pcall(function()
-		for _, button in frame:EnumerateValidItems() do Glow(button, BagItemID(button)) end
+		for _, button in ipairs(items) do
+			Glow(button, button:IsShown() and BagItemID(button) or nil)
+		end
 	end)
 end
 
 local function EachBagFrame(fn)
 	local seen = {}
-	if ContainerFrameUtil_EnumerateContainerFrames then
-		pcall(function()
-			for _, frame in ContainerFrameUtil_EnumerateContainerFrames() do
-				if not seen[frame] then seen[frame] = true; fn(frame) end
-			end
-		end)
+	local function Visit(frame)
+		if type(frame) == "table" and not seen[frame] then seen[frame] = true; fn(frame) end
 	end
-	for i = 1, (NUM_CONTAINER_FRAMES or 13) do
-		local frame = _G["ContainerFrame" .. i]
-		if frame and not seen[frame] then seen[frame] = true; fn(frame) end
+	local box = _G.ContainerFrameContainer
+	local list = type(box) == "table" and rawget(box, "ContainerFrames")
+	if type(list) == "table" then
+		for _, frame in ipairs(list) do Visit(frame) end
 	end
-	local combined = _G.ContainerFrameCombinedBags
-	if combined and not seen[combined] then fn(combined) end
+	for i = 1, (NUM_CONTAINER_FRAMES or 13) do Visit(_G["ContainerFrame" .. i]) end
+	Visit(_G.ContainerFrameCombinedBags)
 end
 
 local function HookBags()

@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.14
+- Fixed "WAIAWAY has been blocked from an action only available to the Blizzard UI" when using an item (elixirs, potions...) from the bags. The bag glow called two of Blizzard's bag helpers that fill a cache the first time they run; when the addon ran them first, the bags were tainted. It now only reads the bag windows.
+
 ## v1.13
 - Subtypes proven from 263 Warcraft Logs reports (an "N times as much damage to X" item hitting a creature N times as hard): 19 now sure, among them the Blackhand orcs in Blackrock Spire, Smolderthorn trolls, Hyjal's elves (Anara Chillwind, Elder Sendariel, Mave Whisperwind, Blackthorne Rangers), Izha'Rel and Tor'Rel (Dinosaur), the Treants and Ancient of Decay (Plant), Well of Sorrow and Hoarfrost Revenant (Aquatic).
 - 789 subtypes proven wrong for 229 creatures are no longer guessed (from the name list, the 3D model or the name), e.g. Druid of the Claw is no Elf.
