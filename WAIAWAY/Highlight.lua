@@ -221,7 +221,7 @@ local function OnItemTooltip(tooltip, data)
 	local c = COLORS[kind]
 	local label = LABELS[kind]
 	if targetMaybe and kind ~= "location" then
-		label = label:gsub("works on your target", "may work on your target (this dungeon has " .. targetMaybe .. ")")
+		label = label:gsub("works on your target", "may work on your target (" .. targetMaybe .. ")")
 	end
 	tooltip:AddLine("WAIAWAY: " .. label, c[1], c[2], c[3])
 end

@@ -25,6 +25,7 @@ local DEFAULTS = {
 	showLocation = true,
 	showTarget = true,
 	showItems = true, -- third line: icons of the items you carry that work right now
+	dungeonGuess = true, -- hidden dungeon targets: light up items for the types of the dungeon's enemies like it
 	iconSize = 18, -- size of the icons on the items line (its own setting, not the font size)
 	bgAlpha = 0, -- background opacity (the settings show it as transparency)
 	minimap = {}, -- angle around the minimap, hide
@@ -1087,9 +1088,39 @@ end
 -- every creature type and subtype among the NPCs the built-in list has for this dungeon: the last resort when
 -- the game hides your target there (the glow then marks what MAY work on it)
 local dungeonCache = {}
-local function DungeonKinds(instName)
+-- level / elite: the hidden target's own level and classification when the game shows them (plain numbers):
+-- only the dungeon's NPCs that fit them count (level within 2, elite or not); none fit -> the whole dungeon
+local ELITE_CLASS = { elite = true, worldboss = true, rareelite = true }
+local function DungeonKinds(instName, level, classification)
 	if not instName or not ns.NPC_ZONES then return nil end
-	if dungeonCache[instName] ~= nil then return dungeonCache[instName] or nil end
+	if type(level) ~= "number" or level <= 0 then level = nil end
+	local elite = level and classification and ELITE_CLASS[classification] or nil
+	if level and classification and not elite then elite = false end
+	local key = instName .. "|" .. tostring(level) .. "|" .. tostring(elite)
+	if dungeonCache[key] ~= nil then return dungeonCache[key] or nil end
+	if level then
+		local function Fits(npc)
+			local low, high = npc[3] or 0, npc[4] or npc[3] or 0
+			if level < low - 2 or level > high + 2 then return false end
+			if elite ~= nil then
+				local npcElite = npc[5] == 1 or npc[5] == 3 or npc[5] == 4
+				if npcElite ~= elite then return false end
+			end
+			return true
+		end
+		local narrowed = ns.DungeonKindsWhere(instName, Fits)
+		if narrowed then
+			narrowed.narrowed = true
+			dungeonCache[key] = narrowed
+			return narrowed
+		end
+	end
+	local all = ns.DungeonKindsWhere(instName)
+	dungeonCache[key] = all or false
+	return all
+end
+
+function ns.DungeonKindsWhere(instName, fits)
 	local index
 	for i, zone in pairs(ns.NPC_ZONES) do if zone == instName then index = i end end
 	local kinds = index and { types = {}, subtypes = {}, typeList = {} } or false
@@ -1098,7 +1129,8 @@ local function DungeonKinds(instName)
 			local z = npc[6]
 			local here = z == index
 			if type(z) == "table" then for _, zi in ipairs(z) do if zi == index then here = true end end end
-			if here and npc[2] ~= 8 and npc[2] ~= 10 and npc[2] ~= 12 and npc[2] ~= 14 then -- no critters or pets
+			if here and npc[2] ~= 8 and npc[2] ~= 10 and npc[2] ~= 12 and npc[2] ~= 14 and npc[2] ~= 11 -- no critters, pets, totems
+				and (not fits or fits(npc)) then
 				local name = TypeName(npc[2])
 				if name and not kinds.types[name] then
 					kinds.types[name] = true
@@ -1112,8 +1144,12 @@ local function DungeonKinds(instName)
 		table.sort(kinds.typeList)
 		if #kinds.typeList == 0 then kinds = false end
 	end
-	dungeonCache[instName] = kinds
 	return kinds or nil
+end
+
+-- "this dungeon has Humanoid, Undead", or with the level / elite fit "enemies like it here are Demon, Elemental"
+local function DungeonPhrase(info)
+	return (info.narrowed and "enemies like it here are " or "this dungeon has ") .. tostring(info.dungeonTypes)
 end
 
 local function UpdateTarget()
@@ -1210,13 +1246,15 @@ local function UpdateTarget()
 			-- nothing worked out: what this dungeon's enemies are
 			if not info.known then
 				local instName, instType = GetInstanceInfo()
-				local kinds = (instType == "party" or instType == "raid") and DungeonKinds(instName)
+				local kinds = db.dungeonGuess ~= false and (instType == "party" or instType == "raid")
+					and DungeonKinds(instName, Plain(UnitLevel(unit)), Plain(UnitClassification(unit)))
 				if kinds then
 					local subtypes = {}
 					for k in pairs(kinds.subtypes) do subtypes[k] = true end
 					for k in pairs(info.subSet or {}) do subtypes[k] = true end
 					info.items = MatchingItems({ type = kinds.types, subtype = subtypes })
 					info.maybe, info.dungeonTypes = true, table.concat(kinds.typeList, ", ")
+					info.narrowed = kinds.narrowed
 				end
 			end
 		else
@@ -1276,7 +1314,7 @@ local function UpdateTarget()
 			enemy = pve and not mine and (IsSecret(rawPlayer) or rawPlayer == false)
 				and (IsSecret(rawAttack) or rawAttack == true)
 		end
-		ns.SetHighlight("target", enemy and info.items or nil, info.maybe and info.dungeonTypes or nil)
+		ns.SetHighlight("target", enemy and info.items or nil, info.maybe and DungeonPhrase(info) or nil)
 	end
 
 	-- remember the NPC for the list window (only what could be read: nothing in instances where it is hidden)
@@ -1306,7 +1344,7 @@ local function TargetTooltip(bar)
 			if info.family then GameTooltip:AddDoubleLine("Family", info.family, 1, 0.82, 0, 1, 1, 1) end
 		end
 		AddItemLines(info.items or {}, info.maybe
-			and ("Items that may work on this target: this dungeon has " .. tostring(info.dungeonTypes) .. " (green = you wear it)")
+			and ("Items that may work on this target: " .. DungeonPhrase(info) .. " (green = you wear it)")
 			or "Items that work on this target (green = you wear it)", 12)
 		if next(info.secret) then
 			GameTooltip:AddLine("Some of this is hidden by the game here (instance): shown as-is; subtypes are looked up by name or model where possible.", 0.6, 0.6, 0.6, true)
@@ -1501,8 +1539,7 @@ function ItemsTooltip(bar)
 	end
 	if maybe then
 		GameTooltip:AddLine(" ")
-		GameTooltip:AddLine("The game hides your target in this dungeon: orange items work on one of its enemy types ("
-			.. maybe .. ").", 0.7, 0.7, 0.7, true)
+		GameTooltip:AddLine("The game hides your target here: orange items may work on it (" .. maybe .. ").", 0.7, 0.7, 0.7, true)
 	end
 	GameTooltip:Show()
 end
@@ -1625,7 +1662,7 @@ local function Percent(value) return value .. "%" end
 
 local function CreateOptions()
 	options = CreateFrame("Frame", "WAIAWAYOptions", UIParent, "BasicFrameTemplateWithInset")
-	options:SetSize(OPTIONS_WIDTH, 646)
+	options:SetSize(OPTIONS_WIDTH, 672)
 	options:SetPoint("CENTER")
 	options:SetFrameStrata("DIALOG")
 	options:SetMovable(true)
@@ -1689,10 +1726,13 @@ local function CreateOptions()
 		function() return not db.minimap.hide end,
 		function(value) db.minimap.hide = not value; if UpdateMinimapButton then UpdateMinimapButton() end end)
 	showMinimap:SetPoint("TOPLEFT", showLevel, "BOTTOMLEFT", 0, -2)
+	local dungeonGuess = CreateCheckbox(options, "Dungeons: guess the hidden target's type",
+		function() return db.dungeonGuess ~= false end, function(value) db.dungeonGuess = value; RefreshAll() end)
+	dungeonGuess:SetPoint("TOPLEFT", showMinimap, "BOTTOMLEFT", 0, -2)
 	local highlight = CreateCheckbox(options, "Highlight matching items in bags",
 		function() return db.highlight end,
 		function(value) db.highlight = value; if ns.RefreshHighlights then ns.RefreshHighlights() end end)
-	highlight:SetPoint("TOPLEFT", showMinimap, "BOTTOMLEFT", 0, -2)
+	highlight:SetPoint("TOPLEFT", dungeonGuess, "BOTTOMLEFT", 0, -2)
 
 	local list = CreateButton(options, "Open the list (zones, enemies, categories)", OPTIONS_WIDTH - 40, function()
 		if ns.ToggleList then ns.ToggleList() end
@@ -1833,7 +1873,10 @@ local function Debug()
 		Print("target model=" .. tostring(info.model) .. " type from model=" .. tostring(info.modelType)
 			.. " player=" .. (IsSecret(rawPlayer) and "secret" or tostring(rawPlayer))
 			.. " canAttack=" .. (IsSecret(rawAttack) and "secret" or tostring(rawAttack))
-			.. (info.maybe and (" -> maybe: this dungeon has " .. tostring(info.dungeonTypes)) or ""))
+			.. " level=" .. (IsSecret(UnitLevel("target")) and "secret" or tostring(UnitLevel("target")))
+			.. " class=" .. (IsSecret(UnitClassification("target")) and "secret" or tostring(UnitClassification("target")))
+			.. (info.maybe and (" -> maybe: " .. (info.narrowed and "enemies like it here are " or "this dungeon has ")
+				.. tostring(info.dungeonTypes)) or ""))
 	end
 end
 

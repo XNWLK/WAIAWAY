@@ -50,6 +50,8 @@ the line for every item that would.
   one, WAIAWAY shows the biome that buff proves and remembers it for that place (`/waiaway forget` clears that).
 - Inside dungeons and raids the game hides NPC identities from addons. WAIAWAY still shows the creature type
   there, and looks the NPC up by name for its subtypes when the name can be read.
+  Items for a hidden target glow as "may work": the enemy types of that dungeon that fit the target's level and
+  elite status (setting "Dungeons: guess the hidden target's type").
 
 ## Credits
 WAIAWAY is built on data collected by others. Thank you:

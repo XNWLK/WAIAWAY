@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.11
+- Dungeon guess narrowed: only the dungeon's enemies that match the hidden target's level and elite status count, when the game shows those (it lights up less in big dungeons like Dire Maul). A new setting, "Dungeons: guess the hidden target's type", turns the guess off.
+- 26 more items whose bonus the server sends and the game files lack, checked against Wowhead Forever: Wild God's Blessing and Wild God's Favor (Beasts), Gharalis' Nightmare, Eventide Blade, Band of the Bound Wyrm, Darlissa's Embrace, Old Gloomlurker Eye, Fang of the Forlorn (Snowy) and more. Shard and Bark of the Scale now show their spell damage vs Dragonkin; Demonheart Raiment counts its crafted pieces.
+- `/waiaway debug` shows the target's level and classification.
+
 ## v1.10
 - A third line shows the icons of the items you carry that work right now (worn ones first); hover it for what each does. `/waiaway items` or the settings hide it.
 - The items line has its own icon size (settings slider or `/waiaway icons 12-48`), separate from the font size.
