@@ -67,6 +67,8 @@ WAIAWAY is built on data collected by others. Thank you:
 - **Lay of the Land** by Ninsew (MIT): the spell IDs of the biome item buffs, and the first map IDs.
 - **wowdev/wow-listfile** contributors ([github.com/wowdev/wow-listfile](https://github.com/wowdev/wow-listfile)):
   the model file names behind the model-based subtypes.
+- **Warcraft Logs** ([forever.warcraftlogs.com](https://forever.warcraftlogs.com)) and the players who upload their
+  logs: the public WoW: Forever reports from which item hits prove or rule out creature subtypes.
 
 ## Licence
 GPL-3.0 (see LICENSE), because part of the NPC data comes from CMaNGOS under GPL-3.0.
