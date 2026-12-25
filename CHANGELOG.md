@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.12
+- New setting "Target rank (Elite, Rare, Boss)" and `/waiaway rank`: hide the rank on the target line.
+- Gharalis the Abyssal is an Undead and a Dinosaur (proven by a combat log: a "3 times as much damage to Dinosaurs" trinket hit it 3 times as hard), so Dinosaur items light up on it.
+- Hyjal Summit's night elves (Blackthorne Sentinels, Rangers and Huntresses, Druids of the Claw and Talon, Priestesses of the Moon, the elders and bosses) show Elf? now.
+
 ## v1.11
 - Dungeon guess narrowed: only the dungeon's enemies that match the hidden target's level and elite status count, when the game shows those (it lights up less in big dungeons like Dire Maul). A new setting, "Dungeons: guess the hidden target's type", turns the guess off.
 - 26 more items whose bonus the server sends and the game files lack, checked against Wowhead Forever: Wild God's Blessing and Wild God's Favor (Beasts), Gharalis' Nightmare, Eventide Blade, Band of the Bound Wyrm, Darlissa's Embrace, Old Gloomlurker Eye, Fang of the Forlorn (Snowy) and more. Shard and Bark of the Scale now show their spell damage vs Dragonkin; Demonheart Raiment counts its crafted pieces.

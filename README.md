@@ -30,7 +30,8 @@ the line for every item that would.
 - `place`: show the zone name in front of the biomes
 - `family`: show or hide the beast family
 - `name`: show or hide the target's name (handy with the line right above your target frame)
-- `level`: show or hide the target's level (elite / rare / boss still show)
+- `level`: show or hide the target's level
+- `rank`: show or hide the target's rank (Elite / Rare / Boss)
 - `location` / `target`: show or hide a bar
 - `test`: show the target bar without a target, so you can move it
 - `forget`: forget the biomes learned from biome item buffs

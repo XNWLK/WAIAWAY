@@ -20,7 +20,8 @@ local DEFAULTS = {
 	fontSize = 13,
 	showPlace = false, -- put the zone / subzone name in front of the biomes
 	showFamily = true, -- beast family (Raptor, Wolf...) after the subtypes
-	showLevel = true, -- the target's level (elite / rare / boss show either way)
+	showLevel = true, -- the target's level
+	showRank = true, -- the target's rank: Elite / Rare / Rare Elite / Boss
 	showName = true, -- the target's name at the start of the target line (off: e.g. with the line above the target frame)
 	showLocation = true,
 	showTarget = true,
@@ -1293,7 +1294,7 @@ local function UpdateTarget()
 	local levelText = level and (level < 0 and "??" or tostring(level))
 	local class = not isPlayer and Plain(UnitClassification(unit))
 	local tail = db.showLevel and levelText or ""
-	if class and CLASSIFICATION[class] then tail = (tail ~= "" and (tail .. " ") or "") .. CLASSIFICATION[class] end
+	if db.showRank ~= false and class and CLASSIFICATION[class] then tail = (tail ~= "" and (tail .. " ") or "") .. CLASSIFICATION[class] end
 	if tail ~= "" then rest[#rest + 1] = tail end
 	local icons = info.items and WornIcons(info.items) or ""
 	if icons ~= "" then rest[#rest + 1] = icons end
@@ -1662,7 +1663,7 @@ local function Percent(value) return value .. "%" end
 
 local function CreateOptions()
 	options = CreateFrame("Frame", "WAIAWAYOptions", UIParent, "BasicFrameTemplateWithInset")
-	options:SetSize(OPTIONS_WIDTH, 672)
+	options:SetSize(OPTIONS_WIDTH, 698)
 	options:SetPoint("CENTER")
 	options:SetFrameStrata("DIALOG")
 	options:SetMovable(true)
@@ -1722,10 +1723,13 @@ local function CreateOptions()
 	local showLevel = CreateCheckbox(options, "Target level on the target line",
 		function() return db.showLevel end, function(value) db.showLevel = value; RefreshAll() end)
 	showLevel:SetPoint("TOPLEFT", showName, "BOTTOMLEFT", 0, -2)
+	local showRank = CreateCheckbox(options, "Target rank (Elite, Rare, Boss)",
+		function() return db.showRank ~= false end, function(value) db.showRank = value; RefreshAll() end)
+	showRank:SetPoint("TOPLEFT", showLevel, "BOTTOMLEFT", 0, -2)
 	local showMinimap = CreateCheckbox(options, "Minimap button",
 		function() return not db.minimap.hide end,
 		function(value) db.minimap.hide = not value; if UpdateMinimapButton then UpdateMinimapButton() end end)
-	showMinimap:SetPoint("TOPLEFT", showLevel, "BOTTOMLEFT", 0, -2)
+	showMinimap:SetPoint("TOPLEFT", showRank, "BOTTOMLEFT", 0, -2)
 	local dungeonGuess = CreateCheckbox(options, "Dungeons: guess the hidden target's type",
 		function() return db.dungeonGuess ~= false end, function(value) db.dungeonGuess = value; RefreshAll() end)
 	dungeonGuess:SetPoint("TOPLEFT", showMinimap, "BOTTOMLEFT", 0, -2)
@@ -1891,6 +1895,7 @@ local HELP = {
 	"/waiaway family - show the beast family on the target line",
 	"/waiaway name - show the target's name on the target line",
 	"/waiaway level - show the target's level on the target line",
+	"/waiaway rank - show the target's rank (Elite / Rare / Boss)",
 	"/waiaway forget - forget the biomes learned from biome item buffs",
 	"/waiaway group - also use the biome item buffs of group members near you",
 	"/waiaway glow - highlight the items in your bags and character sheet that work here or on your target",
@@ -1948,6 +1953,8 @@ SlashCmdList.WAIAWAY = function(msg)
 		RefreshLocation()
 	elseif cmd == "level" then
 		Toggle("showLevel", "target level")
+	elseif cmd == "rank" or cmd == "elite" then
+		Toggle("showRank", "target rank (Elite / Rare / Boss)")
 	elseif cmd == "location" then
 		Toggle("showLocation", "location line")
 	elseif cmd == "target" then
