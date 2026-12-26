@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.15
+- 13 new Warcraft Logs reports (276 in all): Tracker Stillwind, Elder Minderel, the Blackthorne Sentinels and Druid of the Talon (bird form) in Hyjal are proven Elves; 6 more wrong guesses dropped (e.g. Druid of the Claw's bear form is no Elf).
+
 ## v1.14
 - Fixed "WAIAWAY has been blocked from an action only available to the Blizzard UI" when using an item (elixirs, potions...) from the bags. The bag glow called two of Blizzard's bag helpers that fill a cache the first time they run; when the addon ran them first, the bags were tainted. It now only reads the bag windows.
 
