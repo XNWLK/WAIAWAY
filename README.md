@@ -35,6 +35,7 @@ the line for every item that would.
 - `location` / `target`: show or hide a bar
 - `test`: show the target bar without a target, so you can move it
 - `forget`: forget the biomes learned from biome item buffs
+- `export`: the biomes your characters learned, as text to copy and send in (no names in it)
 - `group`: also use the biome item buffs of group members near you (on by default)
 - `icons 24`: icon size on the items line (12-48)
 - `items`: show or hide the third line, the icons of the items you carry that work right now
@@ -48,7 +49,10 @@ the line for every item that would.
   table is generated from those lists, down to single rooms of a raid. A place also gets the biomes of the area
   around it (a town its zone's, a raid room its raid's). Creature subtypes have no such data; see below.
 - The one place the game does show the biome: the buff of a biome item ("In a Snowy area, ..."). While you wear
-  one, WAIAWAY shows the biome that buff proves and remembers it for that place (`/waiaway forget` clears that).
+  one, WAIAWAY shows the biome that buff proves and remembers it for that place, but only when the buff started
+  there: a buff you bring along on a boat or a flight proves nothing about where you arrive (`/waiaway forget`
+  clears what was learned). `/waiaway export` gives what your characters learned as text; send it in, and places
+  that check out go into WAIAWAY for everyone.
 - Inside dungeons and raids the game hides NPC identities from addons. WAIAWAY still shows the creature type
   there, and looks the NPC up by name for its subtypes when the name can be read.
   Items for a hidden target glow as "may work": the enemy types of that dungeon that fit the target's level and

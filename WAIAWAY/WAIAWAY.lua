@@ -35,6 +35,8 @@ local DEFAULTS = {
 	groupBuffs = true, -- also read the biome buffs of group members near you
 	highlight = true, -- glow on the items in your bags and character sheet that work here / on your target
 	learned = {}, -- ["Zone|Subzone"] = { [biome] = buff spell ID }: biomes a biome item's buff proved there
+	learnedTimes = {}, -- ["Zone|Subzone"] = { [biome] = n }: how many times a buff that started there proved it
+	learnedOld = {}, -- learned before 1.16 (a buff carried in, e.g. on a boat, counted too): not shown, only exported
 }
 local DEFAULT_POS = {
 	location = { "TOP", "TOP", 0, -110 },
@@ -213,6 +215,41 @@ local function LookupBiome(ctx)
 	if zone then return zone, how end
 	return nil, "not in table"
 end
+
+-- Places a biome item's buff proved and that were confirmed by hand (Places.lua, made by tools/learned/collect.js
+-- from what players' characters learned): { zone = area ID or instance = map ID, sub = area ID, biomes }. Matched
+-- through the client's own names for those area IDs (C_Map.GetAreaInfo), so they work in every language.
+local placeList, placeSource
+local function AreaName(id)
+	if not id then return "" end
+	if not (C_Map and C_Map.GetAreaInfo) then return nil end
+	local ok, name = pcall(C_Map.GetAreaInfo, id)
+	return ok and type(name) == "string" and name ~= "" and name or nil
+end
+local function PlaceBiomes(ctx)
+	if not placeList or placeSource ~= ns.BIOME_PLACES then
+		placeList, placeSource = {}, ns.BIOME_PLACES
+		for _, p in ipairs(ns.BIOME_PLACES or {}) do
+			local entry = { biomes = p.biomes or {}, inst = p.instance, sub = AreaName(p.sub), name = p.name }
+			if not p.instance then entry.zone = AreaName(p.zone) end
+			if entry.sub and (entry.inst or entry.zone) then placeList[#placeList + 1] = entry end
+		end
+	end
+	local inside = ctx.instType and ctx.instType ~= "none"
+	local sub = ctx.subzone or ""
+	local out, names = {}, {}
+	for _, p in ipairs(placeList) do
+		local match
+		if p.inst then match = inside and ctx.instID == p.inst and sub == p.sub
+		else match = not inside and ctx.zone == p.zone and sub == p.sub end
+		if match then
+			for _, id in ipairs(p.biomes) do out[#out + 1] = id end
+			names[#names + 1] = p.name
+		end
+	end
+	return out, names
+end
+ns.PlaceBiomes = PlaceBiomes
 
 local function SortedBiomes(list)
 	local out = {}
@@ -494,7 +531,10 @@ local lastLocation -- for the tooltip and /waiaway debug
 -- A buff is there: this place has that biome, whatever the table says. No buff proves nothing (the bonus may
 -- need a mount, the item may be off), so it never removes a biome. A buff that disagrees with the table counts
 -- only after a few seconds in one place, as it can lag behind a zone change. Then the place is remembered in
--- db.learned; dungeon rooms without a subzone name are shown live but not remembered (rooms can differ).
+-- db.learned, but only when the buff STARTED there (or was on you when you logged in there): a buff you bring
+-- along on a boat, a flight, through a loading screen or a /reload proves nothing about where you arrive (1.16;
+-- the Menethil boat brought a Marsh buff to Stormwind Harbor). Dungeon rooms without a subzone name are shown
+-- live but not remembered (rooms can differ).
 
 local SETTLE = 5
 local MAX_AURAS = 80
@@ -565,7 +605,11 @@ local function ReadUnitBuffs(unit, into, who)
 		if not aura then break end
 		if IsSecret(aura.name) or IsSecret(aura.spellId) then return false end
 		local biomes = aura.spellId and BiomesOfBuff(i, aura.spellId, unit)
-		if biomes then out[#out + 1] = { name = aura.name, spellID = aura.spellId, biomes = biomes, who = who } end
+		if biomes then
+			local inst = Plain(aura.auraInstanceID)
+			out[#out + 1] = { name = aura.name, spellID = aura.spellId, biomes = biomes, who = who,
+				inst = type(inst) == "number" and inst or nil }
+		end
 	end
 	for _, buff in ipairs(out) do into[#into + 1] = buff end
 	return true
@@ -611,12 +655,55 @@ local function NearbyGroup()
 	return units
 end
 
--- your biome buffs and those of group members near you: { { name, spellID, biomes, who }, ... },
+-- Where each biome buff started: origins[who] = { [aura instance ID or spell ID] = { born = place key, or false
+-- when not known (it was already on at the first look after a /reload or a loading screen, or appeared after the
+-- game had hidden the buffs while you moved, or a group member was not looked at for a while), counted = true
+-- once it added to db.learnedTimes } }. who = "player" or "m:" .. a group member's name. A buff seen for the first
+-- time while the last look at that person saw it missing started here, now.
+local origins, missedRead, lastKey, lastAt = {}, {}, {}, {}
+local freshLogin = false -- the first look after logging in: the game put the buffs on here
+local MEMBER_GAP = 30 -- a member not looked at for longer may have come from anywhere
+local function TrackOrigins(whoKey, list, key)
+	local prev = origins[whoKey]
+	local now = {}
+	local fresh = prev and not missedRead[whoKey]
+		and (whoKey == "player" or GetTime() - (lastAt[whoKey] or 0) <= MEMBER_GAP)
+	for _, buff in ipairs(list) do
+		local id = buff.inst or buff.spellID
+		local entry = prev and prev[id]
+		if not entry then
+			local born = false
+			if fresh then born = key
+			elseif not prev and whoKey == "player" and freshLogin then born = key end
+			entry = { born = born }
+		end
+		now[id] = entry
+		buff.origin = entry
+	end
+	origins[whoKey] = now
+	missedRead[whoKey], lastKey[whoKey], lastAt[whoKey] = nil, key, GetTime()
+	if whoKey == "player" then freshLogin = false end
+end
+-- the game hid someone's buffs: a buff seen next may have started elsewhere, if you moved meanwhile
+local function MissedRead(whoKey, key)
+	if origins[whoKey] and lastKey[whoKey] ~= key then missedRead[whoKey] = true end
+end
+-- PLAYER_ENTERING_WORLD: a login (buffs put on here) or a loading screen / reload (buffs carried in)
+ns.BuffsNewWorld = function(isLogin)
+	wipe(origins)
+	wipe(missedRead)
+	wipe(lastKey)
+	wipe(lastAt)
+	freshLogin = isLogin == true
+end
+
+-- your biome buffs and those of group members near you: { { name, spellID, biomes, who, origin }, ... },
 -- or nil while the game hides your own (combat)
-local function ReadBiomeBuffs()
+local function ReadBiomeBuffs(key)
 	if not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return nil end
 	local out = {}
-	if not ReadUnitBuffs("player", out) then return nil end
+	if not ReadUnitBuffs("player", out) then MissedRead("player", key); return nil end
+	TrackOrigins("player", out, key)
 	if db.groupBuffs then
 		-- a big raid is read in turns: at most GROUP_BUDGET members a check, the longest unread first; the others count
 		-- with what was read of them in the last GROUP_KEEP seconds (only while they are still near you)
@@ -634,7 +721,12 @@ local function ReadBiomeBuffs()
 			if read < GROUP_BUDGET then
 				read = read + 1
 				local got = {}
-				if not ReadUnitBuffs(unit, got, who) then got = {} end -- hidden for this one: nothing from it
+				if ReadUnitBuffs(unit, got, who) then
+					TrackOrigins("m:" .. who, got, key)
+				else
+					got = {} -- hidden for this one: nothing from it
+					MissedRead("m:" .. who, key)
+				end
 				cached = { who = who, buffs = got, at = now }
 				groupCache[unit] = cached
 			end
@@ -664,7 +756,7 @@ local function CheckBuffs()
 		if Room(key) ~= Room(placeKey) then placeSince = now end
 		placeKey = key
 	end
-	local buffs = ReadBiomeBuffs()
+	local buffs = ReadBiomeBuffs(key)
 	if not buffs then
 		if not moved then
 			-- hidden (combat): keep what we saw here, and look again later
@@ -676,6 +768,7 @@ local function CheckBuffs()
 	local row = LookupBiome(ctx)
 	local known = {}
 	for _, id in ipairs(row and row.biomes or {}) do known[id] = true end
+	for _, id in ipairs((PlaceBiomes(ctx))) do known[id] = true end
 	local settled = now - placeSince >= SETTLE
 	local biomes = {}
 	for _, buff in ipairs(buffs) do
@@ -684,7 +777,12 @@ local function CheckBuffs()
 			local id = buff.biomes[1]
 			if known[id] or settled then
 				biomes[id] = (buff.name or "a buff") .. (buff.who and (" on " .. buff.who) or "")
-				if not known[id] and mayStore then
+				local origin = buff.origin
+				if not known[id] and mayStore and origin and origin.born == key and not origin.counted then
+					origin.counted = true
+					local times = db.learnedTimes[key] or {}
+					db.learnedTimes[key] = times
+					times[id] = (times[id] or 0) + 1
 					local learned = db.learned[key] or {}
 					db.learned[key] = learned
 					if not learned[id] then
@@ -744,6 +842,11 @@ local function UpdateLocation()
 	local proven = ProvenBiomes(ctx)
 	local biomes, have = {}, {}
 	for _, id in ipairs(row and row.biomes or {}) do biomes[#biomes + 1] = id; have[id] = true end
+	local placeBiomes, placeNames = PlaceBiomes(ctx)
+	for _, id in ipairs(placeBiomes) do
+		if not have[id] then biomes[#biomes + 1] = id; have[id] = true end
+	end
+	ctx.placeBiomes, ctx.placeNames = placeBiomes, placeNames
 	for id in pairs(proven) do
 		if not have[id] then biomes[#biomes + 1] = id; have[id] = true end
 	end
@@ -807,6 +910,10 @@ local function LocationTooltip(bar)
 		GameTooltip:AddDoubleLine("Biome entry", ctx.row.name .. " (" .. ctx.how .. ")", 1, 0.82, 0, 1, 1, 1)
 	else
 		GameTooltip:AddDoubleLine("Biome entry", "none (" .. ctx.how .. ")", 1, 0.82, 0, 0.6, 0.6, 0.6)
+	end
+	for _, id in ipairs(ctx.placeBiomes or {}) do
+		local b = ns.BIOMES[id]
+		GameTooltip:AddDoubleLine(b and b.name or id, "confirmed place (players' biome item buffs)", 1, 0.82, 0, 1, 1, 1)
 	end
 	for id, from in pairs(ctx.proven or {}) do
 		local b = ns.BIOMES[id]
@@ -1421,6 +1528,17 @@ local function Setup()
 		for _, seen in pairs(db.seen) do seen.m = nil end -- read again with the fixed probe (v1.10)
 		db.modelsChecked = 1
 	end
+	-- 1.16: only a buff that starts in a place proves it. What older versions learned may come from a buff carried
+	-- in (the boat from Menethil Harbor brought a Marsh buff to Stormwind Harbor): kept aside for /waiaway export
+	if db.learnRule ~= 2 then
+		for key, biomes in pairs(db.learned) do
+			local old = db.learnedOld[key] or {}
+			db.learnedOld[key] = old
+			for id, spell in pairs(biomes) do old[id] = old[id] or spell end
+		end
+		wipe(db.learned)
+		db.learnRule = 2
+	end
 	for id in pairs(PET_IDS) do
 		db.seen[id] = nil
 		if ns.NPC_DB then ns.NPC_DB[id] = nil end
@@ -1459,7 +1577,10 @@ frame:SetScript("OnEvent", function(_, event, arg1)
 			Setup()
 		end
 	elseif isLocationEvent[event] then
-		if event == "PLAYER_ENTERING_WORLD" then wipe(worn) end
+		if event == "PLAYER_ENTERING_WORLD" then
+			wipe(worn)
+			if ns.BuffsNewWorld then ns.BuffsNewWorld(arg1) end
+		end
 		RefreshLocation()
 		ScheduleCheck(0.4)
 	elseif event == "UNIT_AURA" then
@@ -1889,6 +2010,94 @@ local function Debug()
 	end
 end
 
+---------------------------------------------------------------------------
+-- /waiaway export: what your characters learned, as text to copy and send in (Xn collects it with
+-- tools/learned/collect.js and builds the places that check out into Places.lua, for everyone)
+---------------------------------------------------------------------------
+
+local EXPORT_FORMAT = 1
+local function AddonVersion()
+	local get = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+	local ok, v = pcall(get or error, ADDON, "Version")
+	return ok and type(v) == "string" and v or "?"
+end
+
+-- WAIAWAY biomes 1 | <version> | <locale>
+-- <place> = <biome>:<buff spell ID>x<times> ...       (learned: the buff started there)
+-- old <place> = <biome>:<buff spell ID> ...           (learned before 1.16: may be a buff carried in)
+-- No names: no character, realm or account is in it.
+function ns.ExportText()
+	local lines = { string.format("WAIAWAY biomes %d | %s | %s", EXPORT_FORMAT, AddonVersion(), tostring(GetLocale())) }
+	local function Add(prefix, store, times)
+		local keys = {}
+		for key in pairs(store) do keys[#keys + 1] = key end
+		table.sort(keys)
+		for _, key in ipairs(keys) do
+			local ids = {}
+			for id in pairs(store[key]) do ids[#ids + 1] = id end
+			table.sort(ids)
+			local parts = {}
+			for _, id in ipairs(ids) do
+				local n = times and times[key] and times[key][id]
+				parts[#parts + 1] = id .. ":" .. tostring(store[key][id]) .. (n and ("x" .. n) or "")
+			end
+			if #parts > 0 then lines[#lines + 1] = prefix .. key .. " = " .. table.concat(parts, " ") end
+		end
+	end
+	Add("", db.learned, db.learnedTimes)
+	Add("old ", db.learnedOld)
+	if #lines == 1 then lines[2] = "(nothing learned yet)" end
+	return table.concat(lines, "\n"), #lines - 1
+end
+
+local exportFrame
+local function ShowExport()
+	local text = ns.ExportText()
+	if not exportFrame then
+		local f = CreateFrame("Frame", "WAIAWAYExport", UIParent, "BasicFrameTemplateWithInset")
+		f:SetSize(460, 300)
+		f:SetPoint("CENTER")
+		f:SetFrameStrata("DIALOG")
+		f:SetToplevel(true)
+		f:SetMovable(true)
+		f:EnableMouse(true)
+		f:RegisterForDrag("LeftButton")
+		f:SetScript("OnDragStart", f.StartMoving)
+		f:SetScript("OnDragStop", f.StopMovingOrSizing)
+		if UISpecialFrames then tinsert(UISpecialFrames, "WAIAWAYExport") end -- Escape closes it
+		local title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+		title:SetPoint("TOP", f, "TOP", 0, -5)
+		title:SetText("WAIAWAY: learned biomes")
+		local hint = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+		hint:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -30)
+		hint:SetPoint("TOPRIGHT", f, "TOPRIGHT", -14, -30)
+		hint:SetJustifyH("LEFT")
+		hint:SetText("Ctrl+C copies it (it is selected). Send it to Xn, e.g. on Discord or GitHub: places that "
+			.. "check out go into WAIAWAY for everyone. No character or account names are in it.")
+		local scroll = CreateFrame("ScrollFrame", "WAIAWAYExportScroll", f, "UIPanelScrollFrameTemplate")
+		scroll:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -62)
+		scroll:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -32, 12)
+		local box = CreateFrame("EditBox", "WAIAWAYExportBox", scroll)
+		box:SetMultiLine(true)
+		box:SetAutoFocus(false)
+		box:SetFontObject("ChatFontNormal")
+		box:SetWidth(400)
+		box:SetScript("OnEscapePressed", function() f:Hide() end)
+		-- read only: typing puts the export back
+		box:SetScript("OnTextChanged", function(self, user)
+			if user and f.text then self:SetText(f.text); self:HighlightText() end
+		end)
+		scroll:SetScrollChild(box)
+		f.box = box
+		exportFrame = f
+	end
+	exportFrame.text = text
+	exportFrame.box:SetText(text)
+	exportFrame:Show()
+	exportFrame.box:SetFocus()
+	exportFrame.box:HighlightText()
+end
+
 local HELP = {
 	"/waiaway - open the settings (or left-click the minimap button)",
 	"/waiaway list - every zone, enemy and category, searchable and sortable (or shift-click the minimap button)",
@@ -1902,6 +2111,7 @@ local HELP = {
 	"/waiaway level - show the target's level on the target line",
 	"/waiaway rank - show the target's rank (Elite / Rare / Boss)",
 	"/waiaway forget - forget the biomes learned from biome item buffs",
+	"/waiaway export - the biomes your characters learned, as text to send in (they can go into WAIAWAY for everyone)",
 	"/waiaway group - also use the biome item buffs of group members near you",
 	"/waiaway glow - highlight the items in your bags and character sheet that work here or on your target",
 	"/waiaway location | target | items - show or hide a line",
@@ -1952,8 +2162,12 @@ SlashCmdList.WAIAWAY = function(msg)
 	elseif cmd == "group" then
 		Toggle("groupBuffs", "group members' biome buffs")
 		ScheduleCheck(0.4)
+	elseif cmd == "export" then
+		ShowExport()
 	elseif cmd == "forget" then
 		wipe(db.learned)
+		wipe(db.learnedTimes)
+		wipe(db.learnedOld)
 		Print("forgot the biomes learned from buffs.")
 		RefreshLocation()
 	elseif cmd == "level" then

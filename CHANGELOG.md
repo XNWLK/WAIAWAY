@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.16
+- Biomes learned from biome item buffs are stricter: a place is only remembered when the buff starts there (or is on you when you log in there). A buff you bring along on a boat, a flight, through a loading screen or a /reload no longer counts: the Menethil boat taught some characters that Stormwind Harbor is a Marsh. What older versions learned is set aside (no longer shown) but kept for the export.
+- `/waiaway export`: the biomes your characters learned, as text to copy and send in. Places that check out go into WAIAWAY for everyone. No character or account names are in it.
+- Confirmed places can now be built into WAIAWAY (by area ID, so they work in every language).
+
 ## v1.15
 - 13 new Warcraft Logs reports (276 in all): Tracker Stillwind, Elder Minderel, the Blackthorne Sentinels and Druid of the Talon (bird form) in Hyjal are proven Elves; 6 more wrong guesses dropped (e.g. Druid of the Claw's bear form is no Elf).
 
