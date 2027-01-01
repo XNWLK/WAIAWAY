@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.17
+- 69 new Warcraft Logs reports (345 in all): 10 more subtypes proven. Plants: Old Gloomlurker, Nythus the Dreambound, Mist-Forgotten Horror, Foglurker and both Ancient Protectors (a "3 times as much damage to Plants" axe hit them 3 times as hard). Elves: Vaelorian, Sylvestris Dusksong, Del'lynar Songwood. Winged: Stormwraith. 140 more wrong guesses dropped.
+
 ## v1.16
 - Biomes learned from biome item buffs are stricter: a place is only remembered when the buff starts there (or is on you when you log in there). A buff you bring along on a boat, a flight, through a loading screen or a /reload no longer counts: the Menethil boat taught some characters that Stormwind Harbor is a Marsh. What older versions learned is set aside (no longer shown) but kept for the export.
 - `/waiaway export`: the biomes your characters learned, as text to copy and send in. Places that check out go into WAIAWAY for everyone. No character or account names are in it.
